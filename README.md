@@ -338,6 +338,7 @@ npm run sass
 | 58 | 2026-11-08 | 55dbd99 | entrega-2. Correcciones finales. | cliente, Global | package.json, DetalleIniciativa.jsx, Inicio.jsx, README.md |
 | 59 | 2026-11-12 | d75c184 | Cambios de comentarios en representaciones.js y github.js |  |  |
 | 60 | 2026-11-22 | 344b685 | Cambiar la sesión a JSON Web Tokens con lista de tokens revocados para que cerrar sesión invalide el acceso; se incluyen los ajustes de textos y la imagen de inicio | servidor, cliente, docs, pruebas | tokens.js, autenticacion.js, autenticacion.servicio.js, autenticacion.controlador.js, TokenRevocado.js, Sesion.js (se borra), env.js, seed.js, package.json, .env.example, SesionContexto.jsx, Inicio.jsx, github.js, visibilidad.js, EquipoTrabajando.jpg, api-contract.md, modelo-datos.md, innovation-hub.postman_collection.json, README.md |
-| 61 | 2026-11-22 | 378f737 | Diseñar el modelo relacional: diagrama entidad-relación, cómo se resuelve cada relación y la tabla del documento a la tabla | docs | modelo-datos.md |
+| 61 | 2026-11-22 | 202e225 | Diseñar el modelo relacional: diagrama entidad-relación, cómo se resuelve cada relación y la tabla del documento a la tabla | docs | modelo-datos.md |
+| 62 | 2026-11-22 | 0807499 | Describir cada tabla del modelo relacional con tipos, llaves, restricciones y qué pasa al borrar. Escribir el plan de migración de MongoDB a SQL Server con la tabla de equivalencias y los datos de prueba. Y escribir las consultas SQL sobre el modelo relacional con su resultado esperado. | docs | modelo-datos.md, consultas.sql |
 
 <!-- FIN TABLA COMMITS -->
