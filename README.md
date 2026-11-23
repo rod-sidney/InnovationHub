@@ -17,6 +17,9 @@ iniciativa requiere y conformar equipos interdisciplinarios dentro de la comunid
 - **Avance 2** (`cliente/` y `servidor/`): aplicación cliente-servidor. La interfaz es una aplicación
   de React (Vite) que consume una API propia hecha con Node.js y Express, y la información se guarda
   en MongoDB.
+- **Tarea 3** (`docs/`): diseño de la base de datos relacional (SQL Server) para la entrega final, con
+  el diagrama, las tablas, el plan de migración desde MongoDB, consultas SQL, el diseño de dos rutas y
+  una investigación sobre Entity Framework Core. Ver [Diseño de la base de datos](#diseño-de-la-base-de-datos-relacional-tarea-3).
 
 ```
 React (Vite)  --HTTP/JSON-->  API en Node.js con Express  -->  MongoDB
@@ -33,7 +36,10 @@ innovation-hub/
 ├── .gitignore
 ├── docs/
 │   ├── api-contract.md      contrato de la API (rutas, verbos, formatos y códigos)
-│   └── modelo-datos.md      modelo de datos de MongoDB (embebido frente a referencia)
+│   ├── modelo-datos.md      modelo de MongoDB y su diseño en tablas de SQL Server
+│   ├── consultas.sql        consultas SQL sobre el modelo relacional
+│   ├── rutas.md             diseño de dos rutas GET sobre las tablas
+│   └── investigacion-efcore.md  investigación sobre Entity Framework Core
 ├── avance1/                 prototipo del Avance 1 (se conserva)
 ├── cliente/                 aplicación React
 │   ├── .env.example
@@ -193,7 +199,25 @@ Todas usan la contraseña `Hub12345`.
 - [Contrato de la API](docs/api-contract.md): rutas, verbos, formato de peticiones y respuestas,
   códigos de estado, formato uniforme de errores y reglas de negocio que verifica el servidor.
 - [Modelo de datos](docs/modelo-datos.md): colecciones de MongoDB y por qué cada relación se resolvió
-  con documentos embebidos o con referencias, con su equivalencia en un modelo relacional.
+  con documentos embebidos o con referencias (primera parte del documento).
+
+### Diseño de la base de datos relacional (Tarea 3)
+
+En la entrega final el servidor pasa a .NET con Entity Framework Core y los datos pasan a SQL Server.
+Estos documentos son el diseño de esa base de datos:
+
+- [Diagrama y relaciones](docs/modelo-datos.md#diagrama): diagrama entidad-relación, cómo se resuelve
+  cada relación y la tabla «Del documento a la tabla».
+- [Descripción de cada tabla](docs/modelo-datos.md#tablas): columnas, tipos, llaves, reglas `UNIQUE` y
+  `CHECK`, y qué pasa al borrar.
+- [Plan de migración](docs/modelo-datos.md#plan-de-migración): los seis pasos para pasar los datos de
+  MongoDB a SQL Server, con la tabla de equivalencias y los datos de prueba.
+- [Consultas SQL](docs/consultas.sql): JOIN 1 a muchos y muchos a muchos, conteo con `GROUP BY`,
+  `UPDATE`, `DELETE` e instrucciones que la base rechaza, cada una con su resultado esperado.
+- [Diseño de dos rutas de lectura](docs/rutas.md): `GET /api/initiatives` y
+  `GET /api/initiatives/{id}` sobre las tablas, con sus consultas y el JSON que responderían.
+- [Investigación sobre EF Core](docs/investigacion-efcore.md): proyección con `Select`, `Include`,
+  `AsNoTracking`, entidad intermedia y paginación con `Skip` y `Take`.
 
 ## Decisiones de diseño (Avance 2)
 
@@ -268,7 +292,7 @@ npm run sass
 7. **Contenido seguro:** `escaparHTML()` evitaba que los datos se interpretaran como HTML. En React,
    JSX escapa el texto de forma automática.
 
- 
+
 ## Resumen de commits
 
 **Commits del avance 1:** 1-18. Total: 18 commits.
@@ -339,6 +363,7 @@ npm run sass
 | 59 | 2026-11-12 | d75c184 | Cambios de comentarios en representaciones.js y github.js |  |  |
 | 60 | 2026-11-22 | 344b685 | Cambiar la sesión a JSON Web Tokens con lista de tokens revocados para que cerrar sesión invalide el acceso; se incluyen los ajustes de textos y la imagen de inicio | servidor, cliente, docs, pruebas | tokens.js, autenticacion.js, autenticacion.servicio.js, autenticacion.controlador.js, TokenRevocado.js, Sesion.js (se borra), env.js, seed.js, package.json, .env.example, SesionContexto.jsx, Inicio.jsx, github.js, visibilidad.js, EquipoTrabajando.jpg, api-contract.md, modelo-datos.md, innovation-hub.postman_collection.json, README.md |
 | 61 | 2026-11-22 | 202e225 | Diseñar el modelo relacional: diagrama entidad-relación, cómo se resuelve cada relación y la tabla del documento a la tabla | docs | modelo-datos.md |
-| 62 | 2026-11-22 | 0807499 | Describir cada tabla del modelo relacional con tipos, llaves, restricciones y qué pasa al borrar. Escribir el plan de migración de MongoDB a SQL Server con la tabla de equivalencias y los datos de prueba. Y escribir las consultas SQL sobre el modelo relacional con su resultado esperado. | docs | modelo-datos.md, consultas.sql |
+| 62 | 2026-11-22 | 9635ee6 | Describir cada tabla del modelo relacional con tipos, llaves, restricciones y qué pasa al borrar. Escribir el plan de migración de MongoDB a SQL Server con la tabla de equivalencias y los datos de prueba. Y escribir las consultas SQL sobre el modelo relacional con su resultado esperado. | docs | modelo-datos.md, consultas.sql |
+| 63 | 2026-11-22 | 434dce0 | Diseño de las rutas GET del catálogo y del detalle de iniciativas sobre las tablas, Investigación sobre EF Core y enlazar los documentos del diseño de la base de datos en el README | docs, Global | rutas.md, investigacion-efcore.md, README.md |
 
 <!-- FIN TABLA COMMITS -->
