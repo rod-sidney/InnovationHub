@@ -62,7 +62,7 @@ export function ProveedorSesion({ children }) {
                 const datos = await pedirUsuarioActual(controlador.signal);
                 if (!controlador.signal.aborted) setUsuario(datos);
             } catch {
-                // El token venció o ya no existe la sesión: se descarta
+                // El token venció o se cerró la sesión: se descarta
                 if (!controlador.signal.aborted) olvidarToken();
             } finally {
                 if (!controlador.signal.aborted) setComprobando(false);
@@ -99,7 +99,7 @@ export function ProveedorSesion({ children }) {
 
     async function cerrarSesion() {
         try {
-            // El servidor borra la sesión: el token deja de servir aunque alguien lo haya copiado
+            // El servidor revoca el token: deja de servir aunque alguien lo haya copiado
             await pedirCierreSesion();
         } catch {
             // Aunque la petición falle, en este navegador la sesión se cierra igual

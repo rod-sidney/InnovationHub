@@ -30,7 +30,7 @@ users ───────────────┐ owner (1)            skil
   └────────▶ requests ────────────────────────────┘
                  ▲
   projects ── initiative (1 a 1, índice único)
-  sessions ── user
+  revokedTokens ── user
 ```
 
 ## Colecciones
@@ -118,14 +118,18 @@ iniciativa (RN-11), aunque dos peticiones lleguen al mismo tiempo.
 | `repository` | { `owner`: String, `name`: String } o null | Solo lo necesario para identificar el repositorio de GitHub |
 | `createdAt`, `updatedAt` | Date | `timestamps` |
 
-### `sessions`
+### `revokedTokens` (tokens de sesión cerrados)
+
+La sesión es un JSON Web Token (JWT) firmado por el servidor, así que iniciar sesión no guarda nada en
+la base de datos. Esta colección solo guarda los tokens que se cerraron antes de vencer.
 
 | Campo | Tipo | Notas |
 |---|---|---|
 | `_id` | ObjectId | |
-| `tokenHash` | String | Hash SHA-256 del token que recibe el cliente (índice único) |
-| `user` | ObjectId → users | **Referencia** |
-| `expiresAt` | Date | Índice TTL: MongoDB borra la sesión cuando vence |
+| `jti` | String | Identificador del token (no el token completo); índice único |
+| `user` | ObjectId → users | **Referencia** al dueño del token |
+| `expiresAt` | Date | Fecha en que el token habría vencido. Índice TTL: MongoDB borra el documento después de esa fecha |
+| `createdAt`, `updatedAt` | Date | `timestamps` (`createdAt` es el momento en que se cerró la sesión) |
 
 ## Decisiones de embebido y referencia
 
@@ -161,9 +165,12 @@ iniciativa (RN-11), aunque dos peticiones lleguen al mismo tiempo.
    por propietario no requiere consultar las iniciativas.
 7. **Etiquetas, intereses y tecnologías: arreglos de textos embebidos.** Son valores sin identidad
    propia que solo tienen sentido dentro de su documento.
-8. **Sesiones en su propia colección, con referencia al usuario.** Cerrar sesión borra el documento y
-   el token deja de servir al instante. Se guarda el hash del token y no el token, para que alguien con
-   acceso a la base de datos no pueda usar las sesiones. El índice TTL limpia las sesiones vencidas.
+8. **Tokens revocados en su propia colección, con referencia al usuario.** La sesión es un JWT: el
+   token mismo lleva el usuario y la fecha de vencimiento, firmados por el servidor, así que no hace
+   falta guardar las sesiones abiertas. Lo único que se guarda es el `jti` de los tokens que se
+   cerraron (`POST /api/auth/logout`), para que dejen de servir al instante aunque su firma siga siendo
+   válida. Se guarda el `jti` y no el token completo, así que con acceso a la base de datos no se
+   puede usar ninguna sesión. El índice TTL borra cada registro cuando el token ya habría vencido.
 9. **Imágenes como texto dentro del documento.** Las fotos se reducen en el navegador antes de enviarse
    (300 px las de perfil y 800 px las de iniciativas), así que pesan pocos kilobytes y caben con
    holgura en el límite de 16 MB de un documento. Con archivos grandes convendría guardarlas fuera de
@@ -182,7 +189,7 @@ El mismo dominio se modelará con tablas en la entrega final. Cada decisión ant
 | `tags`, `interests`, `technologies` | Tablas hijas (`initiative_tags`, `user_interests`, `project_technologies`) |
 | `requests` (referencias) | Tabla `requests` con llaves foráneas e índice único filtrado para las pendientes |
 | `projects.initiative` (índice único) | Llave foránea `projects.initiative_id` con restricción `UNIQUE` |
-| `sessions` | Tabla `sessions` con fecha de vencimiento |
+| `revokedTokens` | Tabla `revoked_tokens (jti, user_id, expires_at)` con `jti` único |
 
 Como el contrato de la API expone los datos con la misma forma en ambos casos (por ejemplo, los
 miembros siempre llegan como un arreglo dentro del detalle de la iniciativa), el cliente React no

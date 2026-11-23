@@ -1,16 +1,35 @@
 // tokens.js
-// Tokens de sesión: cadena aleatoria
-// BD guarda su hash SHA-256 y no el token, igual que contraseñas
-// Usa un hash rápido y no bcrypt porque el token es aleatorio y largo
-// no hay palabras que probar, el mismo token siempre produce el mismo hash, permite buscar la sesión por ese valor
+// Tokens de sesión con JSON Web Token (JWT)
+// Un JWT tiene tres partes separadas por puntos: encabezado.datos.firma
+// - encabezado y datos van en Base64: cualquiera los puede leer, por eso los datos solo llevan identificadores
+// - la firma se calcula con la clave secreta del servidor (JWT_SECRET): si alguien cambia los datos, la firma ya no coincide
 
 import crypto from 'node:crypto';
+import jwt from 'jsonwebtoken';
 
-// 32 bytes aleatorios escritos en hexadecimal = 64 caracteres
-export function generarToken() {
-    return crypto.randomBytes(32).toString('hex');
+import { config } from '../config/env.js';
+
+// HS256: firma con HMAC-SHA256 y una sola clave secreta que solo conoce el servidor
+const ALGORITMO = 'HS256';
+
+// Crea el token de una sesión nueva
+// sub (subject) = id del usuario; jti (JWT ID) = id único de este token, sirve para revocarlo al cerrar sesión
+// expiresIn agrega exp: la fecha en que vence (las horas de SESSION_HOURS)
+export function crearToken(idUsuario) {
+    return jwt.sign(
+        { sub: String(idUsuario), jti: crypto.randomUUID() },
+        config.claveJwt,
+        { algorithm: ALGORITMO, expiresIn: `${config.horasSesion}h` }
+    );
 }
 
-export function hashDeToken(token) {
-    return crypto.createHash('sha256').update(token).digest('hex');
+// Comprueba la firma y el vencimiento
+// Devuelve los datos del token (sub, jti, iat, exp) o null si fue alterado, ya venció o no es un JWT
+// algorithms fija el algoritmo esperado: no se acepta un token que diga venir firmado de otra forma
+export function verificarToken(token) {
+    try {
+        return jwt.verify(token, config.claveJwt, { algorithms: [ALGORITMO] });
+    } catch {
+        return null;
+    }
 }

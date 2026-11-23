@@ -2,7 +2,7 @@
 // Capa HTTP del registro y del inicio de sesión
 
 import {
-    registrarUsuario, autenticarUsuario, eliminarSesion, perfilDeSesion
+    registrarUsuario, autenticarUsuario, revocarToken, perfilDeSesion
 } from '../servicios/autenticacion.servicio.js';
 import { validarRegistro, validarInicioSesion } from '../validaciones/autenticacion.validacion.js';
 
@@ -20,9 +20,9 @@ export async function iniciarSesion(req, res) {
     res.json(resultado);
 }
 
-// POST /api/auth/logout (requerirSesion ya dejó la sesión en req.sesion)
+// POST /api/auth/logout (requerirSesion ya dejó los datos del token en req.token)
 export async function cerrarSesion(req, res) {
-    await eliminarSesion(req.sesion);
+    await revocarToken(req.token);
     res.status(204).end();
 }
 

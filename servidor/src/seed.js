@@ -5,6 +5,7 @@
 
 import { readFile } from 'node:fs/promises';
 import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
 
 import { conectarBaseDeDatos, desconectarBaseDeDatos } from './config/db.js';
 import Competencia from './modelos/Competencia.js';
@@ -12,7 +13,7 @@ import Usuario from './modelos/Usuario.js';
 import Iniciativa from './modelos/Iniciativa.js';
 import Solicitud from './modelos/Solicitud.js';
 import Proyecto from './modelos/Proyecto.js';
-import Sesion from './modelos/Sesion.js';
+import TokenRevocado from './modelos/TokenRevocado.js';
 
 // Lee un archivo JSON de la carpeta datos-prueba (la ruta se calcula desde este archivo)
 async function leerDatos(nombreArchivo) {
@@ -37,10 +38,17 @@ async function cargarDatos() {
     }
 
     // Se vacía cada colección y se crean sus índices (únicos, parcial y TTL) según los esquemas
-    const modelos = [Competencia, Usuario, Iniciativa, Solicitud, Proyecto, Sesion];
+    const modelos = [Competencia, Usuario, Iniciativa, Solicitud, Proyecto, TokenRevocado];
     for (const modelo of modelos) {
         await modelo.deleteMany({});
         await modelo.syncIndexes();
+    }
+
+    // Desde que la sesión es un JWT ya no se usa la colección sessions
+    // Si quedó de la versión anterior, se borra
+    const sesionesViejas = await mongoose.connection.db.listCollections({ name: 'sessions' }).toArray();
+    if (sesionesViejas.length > 0) {
+        await mongoose.connection.db.dropCollection('sessions');
     }
 
     // orden, primero lo que otros documentos referencian

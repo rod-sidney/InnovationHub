@@ -324,5 +324,7 @@ npm run sass
 | 56 | 2026-11-06 | 438c817 | Mostrar la información del repositorio con la API de GitHub y manejar sus errores | cliente | github.js, InfoRepositorio.jsx, DetalleProyecto.jsx, .env.example |
 | 57 | 2026-11-06 | 970c7b9 | Correcciones: puerto ocupado, versión de Node, repositorio sin nombre y textos | servidor, cliente, docs | server.js, package.json, proyectos.validacion.js, iniciativas.servicio.js, DetalleIniciativa.jsx, Inicio.jsx, api-contract.md |
 | 58 | 2026-11-08 | 55dbd99 | entrega-2. Correcciones finales. | cliente, Global | package.json, DetalleIniciativa.jsx, Inicio.jsx, README.md |
+| 59 | 2026-11-12 | d75c184 | Cambios de comentarios en representaciones.js y github.js |  |  |
+| 60 | 2026-11-22 | 1d2e25e | Cambiar la sesión a JSON Web Tokens con lista de tokens revocados para que cerrar sesión invalide el acceso; se incluyen los ajustes de textos y la imagen de inicio | servidor, cliente, docs, pruebas | tokens.js, autenticacion.js, autenticacion.servicio.js, autenticacion.controlador.js, TokenRevocado.js, Sesion.js (se borra), env.js, seed.js, package.json, .env.example, SesionContexto.jsx, Inicio.jsx, github.js, visibilidad.js, EquipoTrabajando.jpg, api-contract.md, modelo-datos.md, innovation-hub.postman_collection.json, README.md |
 
 <!-- FIN TABLA COMMITS -->

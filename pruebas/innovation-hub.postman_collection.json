@@ -1004,6 +1004,79 @@
               ]
             }
           }
+        },
+        {
+          "name": "[No autorizado] Usar un token falsificado (cambiar el usuario sin la clave)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Toma el token de Sofía y cambia el usuario (sub) por el de Carla sin volver a firmarlo.",
+                  "// Prueba que nadie puede hacerse pasar por otra persona sin la clave JWT_SECRET del servidor.",
+                  "// aTexto pasa de Base64 a texto y aBase64 de texto a Base64 (librerías que trae Postman).",
+                  "// Llevan otro nombre porque Postman ya tiene unas funciones atob y btoa viejas con ese nombre.",
+                  "const aTexto = require('atob');",
+                  "const aBase64 = require('btoa');",
+                  "",
+                  "const [encabezado, datos, firma] = pm.collectionVariables.get('tokenSofia').split('.');",
+                  "const contenido = JSON.parse(aTexto(datos.replace(/-/g, '+').replace(/_/g, '/')));",
+                  "contenido.sub = '650000000000000000000001';",
+                  "",
+                  "// Vuelve a escribir los datos en Base64URL (sin '=' y con '-' y '_')",
+                  "const datosFalsos = aBase64(JSON.stringify(contenido)).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+                  "pm.variables.set('tokenFalsificado', `${encabezado}.${datosFalsos}.${firma}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Primero se comprueba que el token falsificado sí se armó: así la prueba no pasa por casualidad",
+                  "pm.test(\"El token falsificado se armó con el usuario de Carla\", function () {",
+                  "    const aTexto = require('atob');",
+                  "    const partes = pm.variables.get('tokenFalsificado').split('.');",
+                  "    pm.expect(partes).to.have.lengthOf(3);",
+                  "    const contenido = JSON.parse(aTexto(partes[1].replace(/-/g, '+').replace(/_/g, '/')));",
+                  "    pm.expect(contenido.sub).to.eql('650000000000000000000001');",
+                  "});",
+                  "",
+                  "pm.test(\"Responde 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"El error es UNAUTHENTICATED\", function () {",
+                  "    const cuerpo = pm.response.json();",
+                  "    pm.expect(cuerpo.error.code).to.eql('UNAUTHENTICATED');",
+                  "    pm.expect(cuerpo.error.message).to.be.a('string');",
+                  "    pm.expect(cuerpo.error.details).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenFalsificado}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
         }
       ]
     },

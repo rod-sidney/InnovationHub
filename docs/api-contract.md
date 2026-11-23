@@ -40,7 +40,9 @@ variable de entorno con la dirección del servidor.
 
 ### 1.4 Autenticación
 
-- `POST /api/auth/register` y `POST /api/auth/login` devuelven un `token` (cadena opaca).
+- `POST /api/auth/register` y `POST /api/auth/login` devuelven un `token`: un JSON Web Token (JWT)
+  firmado por el servidor. Para el cliente es una cadena opaca: la guarda y la envía tal cual, sin
+  leer su contenido.
 - Las rutas protegidas exigen el encabezado `Authorization: Bearer <token>`.
 - Un token vence cuando pasa el tiempo de sesión configurado en el servidor (8 horas por defecto) o
   cuando se cierra la sesión (`POST /api/auth/logout`); desde ese momento el servidor lo rechaza.
@@ -427,7 +429,7 @@ La cuenta se crea con `role: "user"` y `status: "active"`; el cuerpo no puede el
 Respuesta `201`:
 
 ```json
-{ "token": "9f2c...e81a", "user": { "...": "User con email" } }
+{ "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...", "user": { "...": "User con email" } }
 ```
 
 Errores: `400 VALIDATION_ERROR`, `409 EMAIL_TAKEN`.

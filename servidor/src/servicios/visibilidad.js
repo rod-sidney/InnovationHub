@@ -1,5 +1,5 @@
 // visibilidad.js
-// Reglas de visibilidad de las iniciativas (RN-20 y sección 3 del contrato)
+// Reglas de visibilidad de las iniciativas
 // Las consultas de iniciativas, equipos y proyectos pasan por estas funciones
 // el servidor decide qué puede ver cada usuario, sin importar qué botones muestre/oculte el cliente
 

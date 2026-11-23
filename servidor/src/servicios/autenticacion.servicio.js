@@ -1,30 +1,19 @@
 // autenticacion.servicio.js
-// Registro e inicio de sesión
+// Registro, inicio y cierre de sesión
 // Las contraseñas se guardan con bcrypt, un hash lento y con sal
 // aunque lea la base de datos, no puede saber la contraseña original
+// La sesión es un JWT firmado (utils/tokens.js): iniciar sesión no guarda nada en la base de datos
 
 import bcrypt from 'bcryptjs';
 
 import Usuario from '../modelos/Usuario.js';
-import Sesion from '../modelos/Sesion.js';
-import { config } from '../config/env.js';
+import TokenRevocado from '../modelos/TokenRevocado.js';
 import { ErrorApi } from '../utils/ErrorApi.js';
-import { generarToken, hashDeToken } from '../utils/tokens.js';
+import { crearToken } from '../utils/tokens.js';
 import { aUsuario } from '../utils/representaciones.js';
 
 // Rondas de bcrypt: cada ronda más duplica
 const RONDAS_BCRYPT = 10;
-
-// Crea la sesión en MongoDB y devuelve el token para el cliente
-// En la base queda su hash
-async function crearSesion(idUsuario) {
-    const token = generarToken();
-    const expiresAt = new Date(Date.now() + config.horasSesion * 60 * 60 * 1000);
-
-    await Sesion.create({ tokenHash: hashDeToken(token), user: idUsuario, expiresAt });
-
-    return token;
-}
 
 export async function registrarUsuario(datos) {
     // unique correo
@@ -57,7 +46,7 @@ export async function registrarUsuario(datos) {
         throw error;
     }
 
-    const token = await crearSesion(usuario._id);
+    const token = crearToken(usuario._id);
     return { token, user: aUsuario(usuario, true) };
 }
 
@@ -78,13 +67,26 @@ export async function autenticarUsuario({ email, password }) {
         throw new ErrorApi(403, 'ACCOUNT_INACTIVE', 'La cuenta está inactiva.');
     }
 
-    const token = await crearSesion(usuario._id);
+    const token = crearToken(usuario._id);
     return { token, user: aUsuario(usuario, true) };
 }
 
-// Borra la sesión, desde ese momento el token deja de servir
-export async function eliminarSesion(sesion) {
-    await Sesion.deleteOne({ _id: sesion._id });
+// Cierra la sesión: guarda el jti del token en la lista de revocados hasta la fecha en que habría vencido
+// Desde ese momento el middleware rechaza ese token, aunque su firma siga siendo válida
+export async function revocarToken(datosToken) {
+    try {
+        await TokenRevocado.create({
+            jti: datosToken.jti,
+            user: datosToken.sub,
+            expiresAt: new Date(datosToken.exp * 1000)   // exp viene en segundos y Date usa milisegundos
+        });
+    } catch (error) {
+        // Si llegan dos cierres de sesión con el mismo token a la vez, el índice único detiene el segundo:
+        // el token ya quedó revocado, así que no es un error
+        if (error.code !== 11000) {
+            throw error;
+        }
+    }
 }
 
 // Perfil del usuario de la sesión, con el nombre de sus competencias

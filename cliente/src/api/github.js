@@ -55,7 +55,7 @@ export async function obtenerRepositorio(propietario, nombre, signal) {
 
     // GitHub responde 404 tanto si el repositorio no existe como si es privado
     if (respuesta.status === 404) {
-        throw new ErrorDeGitHub('no-encontrado', 'El repositorio no existe o es privado. GitHub responde igual en los dos casos para proteger los repositorios privados.');
+        throw new ErrorDeGitHub('no-encontrado', 'El repositorio no existe o es privado.');
     }
 
     if (respuesta.status >= 500) {

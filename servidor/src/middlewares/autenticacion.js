@@ -1,13 +1,15 @@
 // autenticacion.js
 // Identifica al usuario de cada petición con el encabezado Authorization: Bearer <token>
-// Busca la sesión en MongoDB por el hash del token y si es válida, deja al usuario en req.usuario para que los controladores y servicios sepan quién hace la petición.
+// El token es un JWT: se revisa la firma y el vencimiento, que no esté en la lista de tokens revocados (sesión cerrada)
+// y que su usuario exista. Si todo está bien, deja al usuario en req.usuario para que los controladores y servicios sepan quién hace la petición.
 
-import Sesion from '../modelos/Sesion.js';
+import Usuario from '../modelos/Usuario.js';
+import TokenRevocado from '../modelos/TokenRevocado.js';
 import { ErrorApi } from '../utils/ErrorApi.js';
-import { hashDeToken } from '../utils/tokens.js';
+import { verificarToken } from '../utils/tokens.js';
 
-// Devuelve la sesión vigente de la petición (con su usuario) o null si no hay una válida
-async function buscarSesion(req) {
+// Devuelve { usuario, datosToken } si la petición trae un token válido, o null si no
+async function leerSesion(req) {
     const encabezado = req.headers.authorization || '';
     const [esquema, token] = encabezado.split(' ');
 
@@ -15,41 +17,50 @@ async function buscarSesion(req) {
         return null;
     }
 
-    // La fecha también se revisa
-    // el índice TTL borra las sesiones vencidas, pero puede tardar hasta un minuto
-    const sesion = await Sesion.findOne({ tokenHash: hashDeToken(token), expiresAt: { $gt: new Date() } })
-        .populate('user');
-
-    if (!sesion || !sesion.user) {
+    // 1. Firma y vencimiento: un token alterado, vencido o que no es un JWT da null
+    const datosToken = verificarToken(token);
+    if (!datosToken || !datosToken.sub || !datosToken.jti) {
         return null;
     }
 
-    return sesion;
+    // 2. Sesión cerrada: la firma sigue siendo válida, pero su jti está en la lista de revocados
+    const revocado = await TokenRevocado.exists({ jti: datosToken.jti });
+    if (revocado) {
+        return null;
+    }
+
+    // 3. El usuario del token (sub) tiene que seguir existiendo
+    const usuario = await Usuario.findById(datosToken.sub);
+    if (!usuario) {
+        return null;
+    }
+
+    return { usuario, datosToken };
 }
 
 // Para las rutas que exigen sesión (columna "Sesión" contrato)
 export async function requerirSesion(req, res, next) {
-    const sesion = await buscarSesion(req);
+    const sesion = await leerSesion(req);
 
     if (!sesion) {
         throw new ErrorApi(401, 'UNAUTHENTICATED', 'Debes iniciar sesión para continuar.');
     }
 
     // una cuenta inactiva no puede operar
-    if (sesion.user.status !== 'active') {
+    if (sesion.usuario.status !== 'active') {
         throw new ErrorApi(403, 'ACCOUNT_INACTIVE', 'La cuenta está inactiva.');
     }
 
-    req.usuario = sesion.user;
-    req.sesion = sesion;
+    req.usuario = sesion.usuario;
+    req.token = sesion.datosToken;   // jti y exp: los usa el cierre de sesión
     next();
 }
 
 // Para las rutas que funcionan con o sin sesión (columna "Opcional")
 // si no hay una sesión válida, la petición sigue como visitante (req.usuario = null)
 export async function sesionOpcional(req, res, next) {
-    const sesion = await buscarSesion(req);
-    req.usuario = sesion && sesion.user.status === 'active' ? sesion.user : null;
+    const sesion = await leerSesion(req);
+    req.usuario = sesion && sesion.usuario.status === 'active' ? sesion.usuario : null;
     next();
 }
 
