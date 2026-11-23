@@ -1,6 +1,15 @@
-# Modelo de datos (MongoDB)
+# Modelo de datos
 
-Este documento describe cómo se guarda la información de Innovation Hub en MongoDB y por qué cada
+Este documento tiene dos partes:
+
+1. [MongoDB (Avance 2)](#1-mongodb-avance-2): cómo se guarda hoy la información y por qué cada
+   relación se resolvió con documentos embebidos o con referencias.
+2. [Modelo relacional en SQL Server (Tarea 3)](#2-modelo-relacional-en-sql-server-tarea-3): el mismo
+   dominio pasado a tablas para la entrega final (diagrama, tablas y plan de migración).
+
+# 1. MongoDB (Avance 2)
+
+Esta parte describe cómo se guarda la información de Innovation Hub en MongoDB y por qué cada
 relación se resolvió con **documentos embebidos** o con **referencias**. Los nombres de colecciones y
 campos están en inglés, igual que el contrato de la API (`docs/api-contract.md`), para que el mismo
 vocabulario se use en la base de datos, en el servidor y en el cliente.
@@ -176,21 +185,171 @@ la base de datos. Esta colección solo guarda los tokens que se cerraron antes d
    holgura en el límite de 16 MB de un documento. Con archivos grandes convendría guardarlas fuera de
    la base de datos (por ejemplo, GridFS o un servicio de archivos) y conservar solo el enlace.
 
-## Equivalencia en un modelo relacional (entrega final)
+# 2. Modelo relacional en SQL Server (Tarea 3)
 
-El mismo dominio se modelará con tablas en la entrega final. Cada decisión anterior se traduce así:
+En la entrega final el servidor se escribe en .NET con Entity Framework Core y los datos pasan de
+MongoDB a SQL Server. Esta parte es el diseño de esa base de datos: qué tablas hay, cómo se
+relacionan, qué reglas cuida la base y cómo se pasan los datos. Se hace antes de programar para que en
+la entrega final solo haya que convertirlo en código.
 
-| MongoDB | Modelo relacional |
-|---|---|
-| `users.skills[]` (embebido con referencia) | Tabla `user_skills (user_id, skill_id, level)` con llave primaria compuesta |
-| `initiatives.skills[]` (referencias) | Tabla intermedia `initiative_skills (initiative_id, skill_id)` |
-| `initiatives.owner` (referencia) | Llave foránea `initiatives.owner_id` |
-| `initiatives.members[]` y `removedMembers[]` (embebidos) | Tabla `initiative_members (initiative_id, user_id, role, joined_at, removed_at, reason, status)` |
-| `tags`, `interests`, `technologies` | Tablas hijas (`initiative_tags`, `user_interests`, `project_technologies`) |
-| `requests` (referencias) | Tabla `requests` con llaves foráneas e índice único filtrado para las pendientes |
-| `projects.initiative` (índice único) | Llave foránea `projects.initiative_id` con restricción `UNIQUE` |
-| `revokedTokens` | Tabla `revoked_tokens (jti, user_id, expires_at)` con `jti` único |
+El contrato de la API no cambia: el cliente React recibe los mismos JSON que hoy. Lo único distinto es
+el valor de los identificadores (`"id": "2"` en lugar de `"id": "670000000000000000000007"`), y el
+contrato ya los define como texto opaco (sección 1.2 de `docs/api-contract.md`).
 
-Como el contrato de la API expone los datos con la misma forma en ambos casos (por ejemplo, los
-miembros siempre llegan como un arreglo dentro del detalle de la iniciativa), el cliente React no
-necesita cambios cuando cambie el modelo de datos.
+Convenciones del diseño:
+
+- Tablas y columnas en inglés y en `PascalCase` (`Users`, `OwnerId`), con el mismo vocabulario del
+  contrato y como los espera EF Core.
+- Cada tabla principal tiene la llave primaria `Id` de tipo `INT IDENTITY`: SQL Server la numera
+  sola (1, 2, 3...).
+- Las tablas intermedias y las tablas hijas usan una **llave primaria compuesta** por dos columnas (por
+  ejemplo, `UserId + SkillId`). Así, la misma pareja no se puede repetir.
+- Los valores controlados (`public`, `pending`...) se guardan como texto y una restricción `CHECK` solo
+  deja guardar los valores del contrato.
+- Las fechas con hora son `DATETIME2` en UTC y las fechas sin hora (`StartDate`) son `DATE`.
+
+## Diagrama
+
+### Diagrama entidad-relación
+
+El diagrama está hecho con Mermaid (GitHub lo dibuja solo). Muestra las 12 tablas con su llave primaria
+(`PK`), sus llaves foráneas (`FK`) y las columnas únicas (`UK`), además de las columnas principales.
+Todas las columnas están en la sección [Tablas](#tablas).
+
+```mermaid
+erDiagram
+    Users ||--o{ UserSkills : "tiene"
+    Skills ||--o{ UserSkills : "la tienen"
+    Users ||--o{ UserInterests : "tiene"
+    Users ||--o{ Initiatives : "es propietario de"
+    Initiatives ||--o{ InitiativeSkills : "requiere"
+    Skills ||--o{ InitiativeSkills : "la requieren"
+    Initiatives ||--o{ InitiativeTags : "tiene"
+    Initiatives ||--o{ InitiativeMembers : "tiene en su equipo"
+    Users ||--o{ InitiativeMembers : "participa como"
+    Initiatives ||--o{ Requests : "recibe"
+    Users ||--o{ Requests : "envía"
+    Skills ||--o{ Requests : "se ofrece en"
+    Initiatives ||--o| Projects : "se convierte en"
+    Users ||--o{ Projects : "es propietario de"
+    Projects ||--o{ ProjectTechnologies : "usa"
+    Users ||--o{ RevokedTokens : "cerró sesión con"
+
+    Users {
+        int Id PK
+        nvarchar Email UK
+        nvarchar FirstName
+        nvarchar LastName
+        nvarchar Role
+        nvarchar Status
+    }
+    Skills {
+        int Id PK
+        nvarchar Name UK
+        nvarchar Category
+    }
+    UserSkills {
+        int UserId PK, FK
+        int SkillId PK, FK
+        nvarchar Level
+    }
+    UserInterests {
+        int UserId PK, FK
+        nvarchar Interest PK
+    }
+    Initiatives {
+        int Id PK
+        int OwnerId FK
+        nvarchar Title
+        nvarchar Visibility
+        nvarchar Status
+        int MemberLimit
+    }
+    InitiativeSkills {
+        int InitiativeId PK, FK
+        int SkillId PK, FK
+    }
+    InitiativeTags {
+        int InitiativeId PK, FK
+        nvarchar Tag PK
+    }
+    InitiativeMembers {
+        int Id PK
+        int InitiativeId FK
+        int UserId FK
+        nvarchar Role
+        datetime2 JoinedAt
+        datetime2 RemovedAt
+    }
+    Requests {
+        int Id PK
+        int InitiativeId FK
+        int RequesterId FK
+        int SkillId FK
+        nvarchar Role
+        nvarchar Status
+    }
+    Projects {
+        int Id PK
+        int InitiativeId FK, UK
+        int OwnerId FK
+        nvarchar Name
+        nvarchar Status
+    }
+    ProjectTechnologies {
+        int ProjectId PK, FK
+        nvarchar Technology PK
+    }
+    RevokedTokens {
+        uniqueidentifier Jti PK
+        int UserId FK
+        datetime2 ExpiresAt
+    }
+```
+
+Cómo leer las líneas: `||--o{` es "uno a muchos" (el lado `||` es el uno y el lado `o{` son los
+muchos, que pueden ser cero). `||--o|` es "uno a cero o uno".
+
+### Relaciones y cómo se resuelven
+
+Una relación **1 a muchos** se resuelve con una llave foránea en la tabla del lado "muchos". Una
+relación **muchos a muchos** se resuelve con una tabla intermedia que tiene una llave foránea hacia
+cada lado.
+
+| Relación | Tipo | Cómo se resuelve |
+|---|---|---|
+| Usuario – competencia | Muchos a muchos: un usuario tiene varias competencias y una competencia la tienen varios usuarios | Tabla intermedia `UserSkills (UserId, SkillId)`, que además guarda el nivel (`Level`) |
+| Usuario – iniciativa (propietario) | 1 a muchos: un usuario es dueño de muchas iniciativas y cada iniciativa tiene un solo dueño (RN-02) | Llave foránea `Initiatives.OwnerId → Users` |
+| Usuario – iniciativa (equipo) | Muchos a muchos: una persona puede estar en varios equipos y un equipo tiene varias personas | Tabla intermedia `InitiativeMembers (InitiativeId, UserId)`, que además guarda el rol, la fecha de ingreso y, si se retiró, la fecha y el motivo |
+| Iniciativa – competencia | Muchos a muchos: una iniciativa requiere varias competencias y una competencia la requieren varias iniciativas | Tabla intermedia `InitiativeSkills (InitiativeId, SkillId)` |
+| Iniciativa – solicitud | 1 a muchos: una iniciativa recibe muchas solicitudes y cada solicitud es para una sola iniciativa | Llave foránea `Requests.InitiativeId → Initiatives` |
+| Proyecto – usuario | 1 a muchos: un usuario es propietario de muchos proyectos y cada proyecto tiene un solo propietario | Llave foránea `Projects.OwnerId → Users`. Los integrantes del proyecto no se guardan otra vez: se leen de `InitiativeMembers` a través de `Projects.InitiativeId` |
+| Proyecto – iniciativa | 1 a 1: una iniciativa genera como máximo un proyecto (RN-18) | Es un 1 a muchos con `UNIQUE`: llave foránea `Projects.InitiativeId → Initiatives` y una restricción `UNIQUE` sobre esa columna |
+
+Otras relaciones del modelo, todas 1 a muchos con una llave foránea: usuario – solicitud
+(`Requests.RequesterId`), competencia – solicitud (`Requests.SkillId`), usuario – token revocado
+(`RevokedTokens.UserId`) y las tablas hijas de las listas de textos (`UserInterests`, `InitiativeTags` y
+`ProjectTechnologies`).
+
+### Del documento a la tabla
+
+En una tabla cada celda guarda un solo valor, así que los arreglos de MongoDB no caben en una columna:
+cada arreglo pasa a ser una tabla aparte, con una fila por elemento. Las referencias (`owner`,
+`initiative`...) pasan a ser llaves foráneas, y la base de datos comprueba que apunten a algo que
+existe.
+
+| Colección o arreglo (MongoDB) | Tabla (SQL Server) | Por qué |
+|---|---|---|
+| `users` | `Users` | Cada documento pasa a ser una fila y cada campo simple, una columna |
+| `users.skills[]` (`{ skill, level }`) | `UserSkills` | Es un muchos a muchos con un dato propio, el nivel: tabla intermedia con la llave `(UserId, SkillId)` y la columna `Level` |
+| `users.interests[]` | `UserInterests` | Lista de textos: tabla hija con una fila por interés. La llave `(UserId, Interest)` no deja repetirlos |
+| `skills` | `Skills` | El catálogo pasa igual. El índice único sobre `name` pasa a ser `UNIQUE` |
+| `initiatives` | `Initiatives` | La referencia `owner` pasa a ser la llave foránea `OwnerId` |
+| `initiatives.skills[]` (referencias) | `InitiativeSkills` | Muchos a muchos sin datos propios: tabla intermedia con las dos llaves y nada más |
+| `initiatives.tags[]` | `InitiativeTags` | Lista de textos: tabla hija con una fila por etiqueta |
+| `initiatives.members[]` | `InitiativeMembers` (filas con `RemovedAt` vacío) | Muchos a muchos con datos propios (rol y fecha de ingreso). En MongoDB iba embebido porque el equipo siempre se lee con la iniciativa; en SQL se lee con un `JOIN` |
+| `initiatives.removedMembers[]` | `InitiativeMembers` (filas con `RemovedAt` lleno) | Son los mismos datos más la fecha y el motivo del retiro. En una sola tabla, retirar a alguien es llenar `RemovedAt`, en vez de mover datos de un arreglo a otro |
+| `requests` | `Requests` | Ya era una colección con referencias: `initiative`, `requester` y `skill` pasan a ser llaves foráneas. El índice único parcial pasa a ser un índice único filtrado |
+| `projects` | `Projects` | `initiative` pasa a ser una llave foránea con `UNIQUE` y `owner`, una llave foránea. El subdocumento `repository { owner, name }` es un solo objeto (no un arreglo), así que pasa a dos columnas: `RepositoryOwner` y `RepositoryName` |
+| `projects.technologies[]` | `ProjectTechnologies` | Lista de textos: tabla hija |
+| `revokedTokens` | `RevokedTokens` | El `jti` pasa a ser la llave primaria y `user`, la llave foránea `UserId` |

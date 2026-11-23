@@ -54,7 +54,7 @@ innovation-hub/
 │       ├── controladores/   capa HTTP: valida la entrada, llama al servicio y responde
 │       ├── servicios/       lógica de negocio: reglas RN y visibilidad
 │       ├── modelos/         acceso a datos: esquemas de Mongoose
-│       ├── middlewares/     sesión (token) y manejo uniforme de errores
+│       ├── middlewares/     sesión (JWT) y manejo uniforme de errores
 │       ├── validaciones/    validación de cuerpos y parámetros
 │       └── utils/           errores, paginación, representaciones y valores controlados
 ├── pruebas/                 colección de Postman de la API
@@ -98,7 +98,15 @@ cp cliente/.env.example cliente/.env
 | `PORT` | `3000` | Puerto donde escucha la API |
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/innovation-hub` | Cadena de conexión de MongoDB |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | Origen del cliente permitido por CORS |
-| `SESSION_HOURS` | `8` | Horas que dura una sesión |
+| `SESSION_HOURS` | `8` | Horas que dura una sesión (el JWT vence después de este tiempo) |
+| `JWT_SECRET` | (64 caracteres al azar) | Clave secreta con la que el servidor firma los JWT; mínimo 32 caracteres |
+
+`JWT_SECRET` viene vacía en el `.env.example` a propósito: cada quien genera la suya y el servidor no
+arranca sin ella. Para generarla y pegarla en `servidor/.env`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
 
 **cliente/.env**
 
@@ -127,7 +135,7 @@ cp cliente/.env.example cliente/.env
    ```
    La base de datos `innovation-hub` se crea sola. El script guarda las contraseñas con bcrypt y
    crea los índices (correo único, solicitud pendiente única, proyecto único por iniciativa y
-   vencimiento de sesiones).
+   limpieza de los tokens revocados).
 
 ## 4. Ejecutar el servidor
 
@@ -202,9 +210,12 @@ Todas usan la contraseña `Hub12345`.
 4. **Autorización en el servidor:** `servicios/visibilidad.js` decide qué iniciativas, equipos y
    proyectos ve cada usuario (cuatro niveles de visibilidad). Ocultar un botón en React nunca
    reemplaza esa verificación.
-5. **Sesiones con token:** al iniciar sesión el servidor entrega un token aleatorio y guarda solo su
-   hash SHA-256 en la colección `sessions`; cerrar sesión borra el documento y el token deja de
-   servir. Un índice TTL elimina las sesiones vencidas.
+5. **Sesiones con JSON Web Tokens (JWT):** al iniciar sesión el servidor entrega un JWT firmado con la
+   clave `JWT_SECRET`. El token lleva el id del usuario (`sub`), un id propio (`jti`) y la fecha en
+   que vence (`exp`); en cada petición el middleware comprueba la firma y la fecha, así que un token
+   alterado o vencido se rechaza con `401`. Como un JWT sirve hasta que vence, cerrar sesión guarda
+   su `jti` en la colección `revokedTokens` y el middleware rechaza los tokens de esa lista. Un
+   índice TTL borra cada registro cuando el token ya habría vencido.
 6. **Contraseñas con bcrypt:** se guardan con hash y sal; el campo tiene `select: false` y las
    respuestas se arman campo por campo, así que nunca salen hashes ni secretos.
 7. **Listados resueltos en MongoDB:** búsqueda, filtros, orden y paginación con `find`, `sort`, `skip`
@@ -256,6 +267,7 @@ npm run sass
 6. **Validación propia** con `novalidate` y un mensaje por campo, que el Avance 2 conserva en React.
 7. **Contenido seguro:** `escaparHTML()` evitaba que los datos se interpretaran como HTML. En React,
    JSX escapa el texto de forma automática.
+
  
 ## Resumen de commits
 
@@ -325,6 +337,7 @@ npm run sass
 | 57 | 2026-11-06 | 970c7b9 | Correcciones: puerto ocupado, versión de Node, repositorio sin nombre y textos | servidor, cliente, docs | server.js, package.json, proyectos.validacion.js, iniciativas.servicio.js, DetalleIniciativa.jsx, Inicio.jsx, api-contract.md |
 | 58 | 2026-11-08 | 55dbd99 | entrega-2. Correcciones finales. | cliente, Global | package.json, DetalleIniciativa.jsx, Inicio.jsx, README.md |
 | 59 | 2026-11-12 | d75c184 | Cambios de comentarios en representaciones.js y github.js |  |  |
-| 60 | 2026-11-22 | 1d2e25e | Cambiar la sesión a JSON Web Tokens con lista de tokens revocados para que cerrar sesión invalide el acceso; se incluyen los ajustes de textos y la imagen de inicio | servidor, cliente, docs, pruebas | tokens.js, autenticacion.js, autenticacion.servicio.js, autenticacion.controlador.js, TokenRevocado.js, Sesion.js (se borra), env.js, seed.js, package.json, .env.example, SesionContexto.jsx, Inicio.jsx, github.js, visibilidad.js, EquipoTrabajando.jpg, api-contract.md, modelo-datos.md, innovation-hub.postman_collection.json, README.md |
+| 60 | 2026-11-22 | 344b685 | Cambiar la sesión a JSON Web Tokens con lista de tokens revocados para que cerrar sesión invalide el acceso; se incluyen los ajustes de textos y la imagen de inicio | servidor, cliente, docs, pruebas | tokens.js, autenticacion.js, autenticacion.servicio.js, autenticacion.controlador.js, TokenRevocado.js, Sesion.js (se borra), env.js, seed.js, package.json, .env.example, SesionContexto.jsx, Inicio.jsx, github.js, visibilidad.js, EquipoTrabajando.jpg, api-contract.md, modelo-datos.md, innovation-hub.postman_collection.json, README.md |
+| 61 | 2026-11-22 | 378f737 | Diseñar el modelo relacional: diagrama entidad-relación, cómo se resuelve cada relación y la tabla del documento a la tabla | docs | modelo-datos.md |
 
 <!-- FIN TABLA COMMITS -->
