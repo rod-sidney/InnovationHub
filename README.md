@@ -371,6 +371,7 @@ npm run sass
 | 65 | 2026-11-30 | 65664fd | Agregar el script que carga todos los datos de prueba del avance 2 en SQL Server | servidor-net/basedatos | 02-datos-prueba.sql |
 | 66 | 2026-12-01 | 912d8e9 | Crear la API en ASP.NET Core con CORS, manejo uniforme de errores, rutas inexistentes y ruta de salud | servidor-net, Global | Program.cs, InnovationHub.csproj, appsettings.json, ManejoDeErrores.cs, SaludController.cs, .gitignore |
 | 67 | 2026-12-01 | b95ef97 | Agregar los modelos y el contexto de Entity Framework Core para las tablas de SQL Server, con la cadena de conexión en User Secrets | servidor-net | Modelos, InnovationHubContext.cs, Program.cs, Configuracion.cs, InnovationHub.csproj, appsettings.json |
-| 68 | 2026-12-01 | fdbb4d1 | Agregar las reglas de validación, la lectura del cuerpo JSON, la paginación, las fechas y los valores del contrato | servidor-net | Reglas.cs, CuerpoJson.cs, LectorDeJson.cs, Paginacion.cs, Fechas.cs, Valores.cs, ComunesDtos.cs, Program.cs |
+| 68 | 2026-12-01 | 5f486c3 | Agregar las reglas de validación, la lectura del cuerpo JSON, la paginación, las fechas y los valores del contrato | servidor-net | Reglas.cs, CuerpoJson.cs, LectorDeJson.cs, Paginacion.cs, Fechas.cs, Valores.cs, ComunesDtos.cs, Program.cs |
+| 69 | 2026-12-01 | 5850751 | Implementar el registro, el inicio y el cierre de sesión con JWT y el catálogo de competencias | servidor-net | AutenticacionController.cs, CompetenciasController.cs, Autenticacion.cs, Tokens.cs, Representaciones.cs, AutenticacionServicio.cs, CompetenciaServicio.cs, Program.cs |
 
 <!-- FIN TABLA COMMITS -->

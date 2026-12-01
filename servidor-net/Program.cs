@@ -18,11 +18,17 @@ builder.Services.AddDbContext<InnovationHubContext>(opciones => opciones
     .UseSqlServer(configuracion.CadenaConexion,
         sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 
-// 4. Controladores: ASP.NET Core busca las clases que terminan en Controller y lee sus rutas
+// 4. Los servicios: ASP.NET Core los crea y se los entrega al controlador que los pide en su
+// constructor. AddScoped = uno por petición (usan el contexto); AddSingleton = uno para toda la API
+builder.Services.AddSingleton<Tokens>();
+builder.Services.AddScoped<AutenticacionServicio>();
+builder.Services.AddScoped<CompetenciaServicio>();
+
+// 5. Controladores: ASP.NET Core busca las clases que terminan en Controller y lee sus rutas
 builder.Services.AddControllers()
     .AddJsonOptions(opciones => OpcionesJson.Aplicar(opciones.JsonSerializerOptions));
 
-// 5. CORS: el navegador solo deja llamar a la API desde el origen del cliente React
+// 6. CORS: el navegador solo deja llamar a la API desde el origen del cliente React
 builder.Services.AddCors(opciones =>
 {
     opciones.AddDefaultPolicy(politica => politica
@@ -36,7 +42,7 @@ builder.WebHost.ConfigureKestrel(opciones => opciones.AddServerHeader = false);
 
 WebApplication app = builder.Build();
 
-// 6. Primero la base de datos (como server.js): si no hay conexión, no se atienden peticiones
+// 7. Primero la base de datos (como server.js): si no hay conexión, no se atienden peticiones
 using (IServiceScope alcance = app.Services.CreateScope())
 {
     InnovationHubContext contexto = alcance.ServiceProvider.GetRequiredService<InnovationHubContext>();
@@ -50,11 +56,11 @@ using (IServiceScope alcance = app.Services.CreateScope())
     Console.WriteLine("Conectado a SQL Server");
 }
 
-// 7. La cadena de middlewares, en orden (como los app.use de Express)
+// 8. La cadena de middlewares, en orden (como los app.use de Express)
 app.UseCors();                              // primero, para que también los errores lleven CORS
 app.UseMiddleware<ManejoDeErrores>();       // envuelve todo lo que viene después
 app.UseMiddleware<LectorDeJson>();          // lee el cuerpo JSON (como express.json)
-app.MapControllers();                     // las rutas de los controladores
+app.MapControllers();                       // las rutas de los controladores
 app.MapFallback("{*ruta}", ManejoDeErrores.RutaNoEncontradaAsync);   // si ninguna coincidió: 404
 
 app.Run();
