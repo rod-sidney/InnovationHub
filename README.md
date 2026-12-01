@@ -295,8 +295,10 @@ npm run sass
 
 ## Resumen de commits
 
-**Commits del avance 1:** 1-18. Total: 18 commits.
-**Commits del avance 2:** 19-58. Total: 40 commits.
+**Avance 1:** 1-18. Total: 18 commits.
+**Avance 2:** 19-58. Total: 40 commits.
+**Tarea 3:** 59-63. Total: 5 commits.
+**Avance 3:** 64- . Total: .
  
 <!-- INICIO TABLA COMMITS -->
 
@@ -365,6 +367,7 @@ npm run sass
 | 61 | 2026-11-22 | 202e225 | Diseñar el modelo relacional: diagrama entidad-relación, cómo se resuelve cada relación y la tabla del documento a la tabla | docs | modelo-datos.md |
 | 62 | 2026-11-22 | 9635ee6 | Describir cada tabla del modelo relacional con tipos, llaves, restricciones y qué pasa al borrar. Escribir el plan de migración de MongoDB a SQL Server con la tabla de equivalencias y los datos de prueba. Y escribir las consultas SQL sobre el modelo relacional con su resultado esperado. | docs | modelo-datos.md, consultas.sql |
 | 63 | 2026-11-22 | 6d71600 | Diseño de las rutas GET del catálogo y del detalle de iniciativas sobre las tablas, Investigación sobre EF Core y enlazar los documentos del diseño de la base de datos en el README | docs, Global | rutas.md, investigacion-efcore.md, README.md |
-| 64 | 2026-11-30 | 67809a2 | Crear el script de la base de datos en SQL Server con las tablas, llaves, restricciones e índices del diseño relacional | servidor-net/basedatos | 01-crear-base.sql |
+| 64 | 2026-11-30 | fec3382 | Crear el script de la base de datos en SQL Server con las tablas, llaves, restricciones e índices del diseño relacional | servidor-net/basedatos | 01-crear-base.sql |
+| 65 | 2026-11-30 | 02aeedd | Agregar el script que carga todos los datos de prueba del avance 2 en SQL Server | servidor-net/basedatos | 02-datos-prueba.sql |
 
 <!-- FIN TABLA COMMITS -->
