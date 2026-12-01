@@ -21,3 +21,7 @@ dist/
 
 # registros
 *.log
+
+# compilación de .NET (servidor-net)
+bin/
+obj/

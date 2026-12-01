@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Sdk.Web: proyecto de ASP.NET Core (servidor web), no una aplicación de consola -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Nullable: el compilador avisa cuando algo podría ser null (string? acepta null, string no) -->
+    <Nullable>enable</Nullable>
+    <!-- ImplicitUsings: los using más comunes (System, System.Linq...) se agregan solos -->
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

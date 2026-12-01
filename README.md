@@ -368,6 +368,7 @@ npm run sass
 | 62 | 2026-11-22 | 9635ee6 | Describir cada tabla del modelo relacional con tipos, llaves, restricciones y qué pasa al borrar. Escribir el plan de migración de MongoDB a SQL Server con la tabla de equivalencias y los datos de prueba. Y escribir las consultas SQL sobre el modelo relacional con su resultado esperado. | docs | modelo-datos.md, consultas.sql |
 | 63 | 2026-11-22 | 6d71600 | Diseño de las rutas GET del catálogo y del detalle de iniciativas sobre las tablas, Investigación sobre EF Core y enlazar los documentos del diseño de la base de datos en el README | docs, Global | rutas.md, investigacion-efcore.md, README.md |
 | 64 | 2026-11-30 | fec3382 | Crear el script de la base de datos en SQL Server con las tablas, llaves, restricciones e índices del diseño relacional | servidor-net/basedatos | 01-crear-base.sql |
-| 65 | 2026-11-30 | 02aeedd | Agregar el script que carga todos los datos de prueba del avance 2 en SQL Server | servidor-net/basedatos | 02-datos-prueba.sql |
+| 65 | 2026-11-30 | 65664fd | Agregar el script que carga todos los datos de prueba del avance 2 en SQL Server | servidor-net/basedatos | 02-datos-prueba.sql |
+| 66 | 2026-12-01 | 4b85971 | Crear la API en ASP.NET Core con CORS, manejo uniforme de errores, rutas inexistentes y ruta de salud | servidor-net, Global | Program.cs, InnovationHub.csproj, appsettings.json, ManejoDeErrores.cs, SaludController.cs, .gitignore |
 
 <!-- FIN TABLA COMMITS -->
