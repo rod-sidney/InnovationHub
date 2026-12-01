@@ -1,6 +1,7 @@
 // Program.cs
 // Punto de entrada de la API de Innovation Hub en ASP.NET Core
-// Hace lo mismo que app.js y server.js en Express: configura la aplicación (servicios, CORS, middlewares y rutas) y la pone a escuchar en http://localhost:5000.
+// Hace lo mismo que app.js y server.js en Express: configura la aplicación (servicios, CORS, middlewares y rutas), comprueba la base de datos y se pone a escuchar en http://localhost:5000.
+using Microsoft.EntityFrameworkCore;
 
 // 1. El "constructor" de la aplicación: lee appsettings.json, User Secrets y las variables de entorno
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -9,11 +10,19 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 Configuracion configuracion = Configuracion.Leer(builder.Configuration);
 builder.Services.AddSingleton(configuracion);
 
-// 3. Controladores: ASP.NET Core busca las clases que terminan en Controller y lee sus rutas
+// 3. Entity Framework Core: SQL Server con la cadena de User Secrets.
+// AddDbContext hace el trabajo de Conexion.CrearContexto() de los laboratorios: en cada petición
+// crea un contexto nuevo y se lo entrega a quien lo pida en su constructor (los servicios).
+// SplitQuery: cuando una consulta trae varias listas (Include), EF las pide en consultas separadas
+builder.Services.AddDbContext<InnovationHubContext>(opciones => opciones
+    .UseSqlServer(configuracion.CadenaConexion,
+        sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+
+// 4. Controladores: ASP.NET Core busca las clases que terminan en Controller y lee sus rutas
 builder.Services.AddControllers()
     .AddJsonOptions(opciones => OpcionesJson.Aplicar(opciones.JsonSerializerOptions));
 
-// 4. CORS: el navegador solo deja llamar a la API desde el origen del cliente React
+// 5. CORS: el navegador solo deja llamar a la API desde el origen del cliente React
 builder.Services.AddCors(opciones =>
 {
     opciones.AddDefaultPolicy(politica => politica
@@ -27,7 +36,21 @@ builder.WebHost.ConfigureKestrel(opciones => opciones.AddServerHeader = false);
 
 WebApplication app = builder.Build();
 
-// 5. La cadena de middlewares, en orden (como los app.use de Express)
+// 6. Primero la base de datos (como server.js): si no hay conexión, no se atienden peticiones
+using (IServiceScope alcance = app.Services.CreateScope())
+{
+    InnovationHubContext contexto = alcance.ServiceProvider.GetRequiredService<InnovationHubContext>();
+    if (!await contexto.Database.CanConnectAsync())
+    {
+        Console.Error.WriteLine("No se pudo conectar con la base de datos InnovationHub. Revise que SQL Server " +
+            "esté encendido, que ejecutó los scripts de basedatos y la cadena de conexión de User Secrets.");
+        Environment.ExitCode = 1;
+        return;
+    }
+    Console.WriteLine("Conectado a SQL Server");
+}
+
+// 7. La cadena de middlewares, en orden (como los app.use de Express)
 app.UseCors();                              // primero, para que también los errores lleven CORS
 app.UseMiddleware<ManejoDeErrores>();       // envuelve todo lo que viene después
 app.MapControllers();                       // las rutas de los controladores

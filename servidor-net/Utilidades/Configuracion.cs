@@ -5,12 +5,15 @@
 public class Configuracion
 {
     public string OrigenCliente { get; set; } = "";
+    public string CadenaConexion { get; set; } = "";
 
     public static Configuracion Leer(IConfiguration configuracion)
     {
         return new Configuracion
         {
-            OrigenCliente = LeerObligatorio(configuracion, "OrigenCliente", "en appsettings.json")
+            OrigenCliente = LeerObligatorio(configuracion, "OrigenCliente", "en appsettings.json"),
+            CadenaConexion = LeerObligatorio(configuracion, "ConnectionStrings:InnovationHub",
+                "en User Secrets. Ejecute el comando dotnet user-secrets set del README")
         };
     }
 

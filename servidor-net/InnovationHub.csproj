@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-
   <!-- Sdk.Web: proyecto de ASP.NET Core (servidor web), no una aplicación de consola -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -7,6 +6,14 @@
     <Nullable>enable</Nullable>
     <!-- ImplicitUsings: los using más comunes (System, System.Linq...) se agregan solos -->
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- El código de User Secrets de este proyecto (lo que agrega dotnet user-secrets init):
+         ahí se guardan la cadena de conexión y la clave de los JWT, fuera del repositorio -->
+    <UserSecretsId>344f6ed3-0ddc-4668-bdf8-2fff06f06a3f</UserSecretsId>
   </PropertyGroup>
 
+  <!-- Paquetes (los agrega dotnet add package) -->
+  <ItemGroup>
+    <!-- Entity Framework Core y el proveedor que habla con SQL Server, como en los laboratorios -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
+  </ItemGroup>
 </Project>
