@@ -23,6 +23,7 @@ builder.Services.AddDbContext<InnovationHubContext>(opciones => opciones
 builder.Services.AddSingleton<Tokens>();
 builder.Services.AddScoped<AutenticacionServicio>();
 builder.Services.AddScoped<CompetenciaServicio>();
+builder.Services.AddScoped<UsuarioServicio>();
 
 // 5. Controladores: ASP.NET Core busca las clases que terminan en Controller y lee sus rutas
 builder.Services.AddControllers()

@@ -372,6 +372,7 @@ npm run sass
 | 66 | 2026-12-01 | 912d8e9 | Crear la API en ASP.NET Core con CORS, manejo uniforme de errores, rutas inexistentes y ruta de salud | servidor-net, Global | Program.cs, InnovationHub.csproj, appsettings.json, ManejoDeErrores.cs, SaludController.cs, .gitignore |
 | 67 | 2026-12-01 | b95ef97 | Agregar los modelos y el contexto de Entity Framework Core para las tablas de SQL Server, con la cadena de conexión en User Secrets | servidor-net | Modelos, InnovationHubContext.cs, Program.cs, Configuracion.cs, InnovationHub.csproj, appsettings.json |
 | 68 | 2026-12-01 | 5f486c3 | Agregar las reglas de validación, la lectura del cuerpo JSON, la paginación, las fechas y los valores del contrato | servidor-net | Reglas.cs, CuerpoJson.cs, LectorDeJson.cs, Paginacion.cs, Fechas.cs, Valores.cs, ComunesDtos.cs, Program.cs |
-| 69 | 2026-12-01 | 5850751 | Implementar el registro, el inicio y el cierre de sesión con JWT y el catálogo de competencias | servidor-net | AutenticacionController.cs, CompetenciasController.cs, Autenticacion.cs, Tokens.cs, Representaciones.cs, AutenticacionServicio.cs, CompetenciaServicio.cs, Program.cs |
+| 69 | 2026-12-01 | 87933b4 | Implementar el registro, el inicio y el cierre de sesión con JWT y el catálogo de competencias | servidor-net | AutenticacionController.cs, CompetenciasController.cs, Autenticacion.cs, Tokens.cs, Representaciones.cs, AutenticacionServicio.cs, CompetenciaServicio.cs, Program.cs |
+| 70 | 2026-12-01 | 0719120 | Implementar la búsqueda de usuarios, la consulta y modificación del perfil y la desactivación de la propia cuenta | servidor-net | UsuariosController.cs, UsuarioServicio.cs, UsuariosValidacion.cs, UsuarioDtos.cs, Program.cs |
 
 <!-- FIN TABLA COMMITS -->
