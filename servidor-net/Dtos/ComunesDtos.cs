@@ -12,3 +12,7 @@ public record RespuestaErrorDto(ErrorDto Error);
 
 // GET /api/health
 public record SaludDto(string Status);
+
+// El sobre de los listados paginados: { data, page, size, total, totalPages }
+// La T es el tipo de cada elemento de la lista (como en List<T>): PaginaDto<UsuarioDto>, etc.
+public record PaginaDto<T>(List<T> Data, int Page, int Size, int Total, int TotalPages);

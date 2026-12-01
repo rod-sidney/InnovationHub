@@ -53,7 +53,8 @@ using (IServiceScope alcance = app.Services.CreateScope())
 // 7. La cadena de middlewares, en orden (como los app.use de Express)
 app.UseCors();                              // primero, para que también los errores lleven CORS
 app.UseMiddleware<ManejoDeErrores>();       // envuelve todo lo que viene después
-app.MapControllers();                       // las rutas de los controladores
+app.UseMiddleware<LectorDeJson>();          // lee el cuerpo JSON (como express.json)
+app.MapControllers();                     // las rutas de los controladores
 app.MapFallback("{*ruta}", ManejoDeErrores.RutaNoEncontradaAsync);   // si ninguna coincidió: 404
 
 app.Run();
