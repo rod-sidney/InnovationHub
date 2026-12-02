@@ -20,9 +20,19 @@ iniciativa requiere y conformar equipos interdisciplinarios dentro de la comunid
 - **Tarea 3** (`docs/`): diseño de la base de datos relacional (SQL Server) para la entrega final, con
   el diagrama, las tablas, el plan de migración desde MongoDB, consultas SQL, el diseño de dos rutas y
   una investigación sobre Entity Framework Core. Ver [Diseño de la base de datos](#diseño-de-la-base-de-datos-relacional-tarea-3).
+- **Entrega final** (`servidor-net/`): la API de Express se reemplaza por una API en C# con ASP.NET
+  Core y Entity Framework Core sobre SQL Server. El cliente de React es el mismo: solo cambia la
+  dirección de la API (`VITE_API_URL`). El servidor de Express se conserva como parte del historial.
+  Ver [Entrega final](#entrega-final-api-en-aspnet-core-y-sql-server).
 
 ```
 React (Vite)  --HTTP/JSON-->  API en Node.js con Express  -->  MongoDB
+```
+
+En la entrega final:
+
+```
+React (Vite)  --HTTP/JSON-->  API en ASP.NET Core (C#)  --Entity Framework Core-->  SQL Server
 ```
 
 El cliente nunca se conecta a la base de datos: toda regla de negocio, verificación de permisos y
@@ -39,7 +49,8 @@ innovation-hub/
 │   ├── modelo-datos.md      modelo de MongoDB y su diseño en tablas de SQL Server
 │   ├── consultas.sql        consultas SQL sobre el modelo relacional
 │   ├── rutas.md             diseño de dos rutas GET sobre las tablas
-│   └── investigacion-efcore.md  investigación sobre Entity Framework Core
+│   ├── investigacion-efcore.md  investigación sobre Entity Framework Core
+│   └── rutas-entrega-final.md   reglas de las rutas reservadas (sección 5.9 del contrato)
 ├── avance1/                 prototipo del Avance 1 (se conserva)
 ├── cliente/                 aplicación React
 │   ├── .env.example
@@ -63,7 +74,20 @@ innovation-hub/
 │       ├── middlewares/     sesión (JWT) y manejo uniforme de errores
 │       ├── validaciones/    validación de cuerpos y parámetros
 │       └── utils/           errores, paginación, representaciones y valores controlados
+├── servidor-net/            API de la entrega final con ASP.NET Core y EF Core
+│   ├── basedatos/           scripts de SQL Server: crear la base y cargar los datos de prueba
+│   ├── Controladores/       capa HTTP: ruta + verbo + atributos de sesión -> servicio
+│   ├── Servicios/           lógica de negocio: reglas RN y visibilidad
+│   ├── Validaciones/        validación de cuerpos y parámetros (los mismos mensajes que Express)
+│   ├── Modelos/             entidades de EF Core: una clase por tabla
+│   ├── Datos/               InnovationHubContext: el DbContext con un DbSet por tabla
+│   ├── Dtos/                lo que entra y lo que sale de cada ruta (records y clases)
+│   ├── Middlewares/         errores uniformes, lectura del JSON y sesión (JWT)
+│   ├── Utilidades/          configuración, tokens, paginación, fechas y representaciones
+│   └── Program.cs           arranque: servicios, CORS, middlewares y rutas
 ├── pruebas/                 colección de Postman de la API
+│   ├── innovation-hub.postman_collection.json      servidor de Express (Avance 2)
+│   └── innovation-hub-net.postman_collection.json  API de .NET (entrega final)
 └── herramientas/            script que genera la tabla de commits de este README
 ```
 
@@ -72,6 +96,9 @@ innovation-hub/
 - Node.js 20.19 o superior (lo exige Mongoose 9; probado con Node.js 24) y npm.
 - MongoDB Community Server 8 o superior escuchando en `localhost:27017`.
 - Postman (opcional) para ejecutar la colección de pruebas.
+- Para la entrega final: .NET SDK 10, SQL Server 2022 Express con autenticación de Windows y la
+  extensión SQL Server (mssql) de Visual Studio Code (o SQL Server Management Studio) para ejecutar los
+  scripts.
 
 ## 1. Instalar las dependencias
 
@@ -180,6 +207,78 @@ puede ejecutar desde la terminal con Newman:
 npx newman run pruebas/innovation-hub.postman_collection.json
 ```
 
+## Entrega final: API en ASP.NET Core y SQL Server
+
+La API de `servidor-net/` responde las mismas rutas del contrato que la de Express, con los mismos
+códigos de estado y mensajes. Solo cambian la dirección (`http://localhost:5000/api`) y los
+identificadores, que ahora son números de SQL Server enviados como texto (`"id": "7"`).
+
+### 1. Crear la base de datos y cargar los datos de prueba
+
+En Visual Studio Code, con la extensión SQL Server (mssql), conectarse a `localhost\SQLEXPRESS`
+(autenticación de Windows) y ejecutar, en este orden:
+
+1. `servidor-net/basedatos/01-crear-base.sql`: crea la base `InnovationHub` con sus tablas, llaves,
+   restricciones e índices. Si la base ya existe, la borra y la crea de nuevo.
+2. `servidor-net/basedatos/02-datos-prueba.sql`: carga todos los datos de prueba del Avance 2. Se puede
+   ejecutar cada vez que se quiera volver a los datos iniciales (por ejemplo, antes de Postman).
+
+### 2. Guardar los secretos con User Secrets
+
+La cadena de conexión y la clave de los JWT no se escriben en el código ni en `appsettings.json`: se
+guardan con User Secrets, fuera del repositorio, como en los laboratorios. En la carpeta `servidor-net`:
+
+```bash
+cd servidor-net
+dotnet user-secrets set "ConnectionStrings:InnovationHub" "Server=localhost\SQLEXPRESS;Database=InnovationHub;Trusted_Connection=True;TrustServerCertificate=True;"
+dotnet user-secrets set "Jwt:Clave" "<clave de al menos 32 caracteres>"
+```
+
+La clave se genera con el mismo comando del servidor de Express:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+`dotnet user-secrets list` muestra los valores guardados.
+
+| Valor | Dónde | Para qué sirve |
+|---|---|---|
+| `ConnectionStrings:InnovationHub` | User Secrets | Cadena de conexión de SQL Server |
+| `Jwt:Clave` | User Secrets | Clave secreta con la que la API firma los JWT; mínimo 32 caracteres |
+| `OrigenCliente` | `appsettings.json` | Origen del cliente permitido por CORS (`http://localhost:5173`) |
+| `HorasSesion` | `appsettings.json` | Horas que dura una sesión (8) |
+
+### 3. Ejecutar la API
+
+```bash
+cd servidor-net
+dotnet run
+```
+
+La API escucha en `http://localhost:5000` (`Properties/launchSettings.json`). Para comprobar que
+funciona, abrir `http://localhost:5000/api/health`. Si falta un secreto o SQL Server no responde, la API
+no arranca y el mensaje dice qué falta.
+
+### 4. Conectar el cliente
+
+En `cliente/.env` se cambia una sola línea: `VITE_API_URL=http://localhost:5000/api`. Después se
+ejecuta `npm run dev` en la carpeta `cliente`, igual que antes: el código de React no cambia. Para
+volver al servidor de Express basta con poner otra vez `http://localhost:3000/api`.
+
+### 5. Probar la API con Postman
+
+1. Ejecutar `02-datos-prueba.sql` y encender la API.
+2. En Postman: *Import* → `pruebas/innovation-hub-net.postman_collection.json`.
+3. Ejecutar la colección completa en orden (*Run collection*).
+
+Es la misma colección del Avance 2 con la dirección y los identificadores de SQL Server, más la carpeta
+«9. Rutas de la entrega final» con las rutas reservadas en la sección 5.9 del contrato. Con Newman:
+
+```bash
+npx newman run pruebas/innovation-hub-net.postman_collection.json
+```
+
 ## Cuentas de prueba
 
 Todas usan la contraseña `Hub12345`.
@@ -219,6 +318,13 @@ Estos documentos son el diseño de esa base de datos:
 - [Investigación sobre EF Core](docs/investigacion-efcore.md): proyección con `Select`, `Include`,
   `AsNoTracking`, entidad intermedia y paginación con `Skip` y `Take`.
 
+### Entrega final
+
+- [Rutas de la entrega final](docs/rutas-entrega-final.md): reglas y errores de las cinco rutas
+  reservadas en la sección 5.9 del contrato, ya implementadas en la API de .NET.
+- Los datos de los ejemplos de la Tarea 3 (plan de migración, consultas y rutas) son una muestra para
+  entender cómo funcionan; la carga real es `servidor-net/basedatos/02-datos-prueba.sql`.
+
 ## Decisiones de diseño (Avance 2)
 
 1. **Servidor en capas:** las rutas definen la dirección, el verbo y los middlewares; los
@@ -257,6 +363,39 @@ Estos documentos son el diseño de esa base de datos:
     fijo: desde la 1.101, Sass escribe algunos colores calculados en porcentajes y eso rompe los íconos
     SVG que Bootstrap incrusta en el CSS.
 
+## Decisiones de diseño (entrega final)
+
+1. **Database First, como en los laboratorios:** los scripts de `servidor-net/basedatos/` crean las
+   tablas con sus llaves, restricciones `CHECK` y `UNIQUE` e índices filtrados; Entity Framework Core
+   solo las usa. Cada `DbSet` se llama como su tabla y cada propiedad como su columna, así EF encuentra
+   todo por convención.
+2. **Las mismas capas que en Express:** controladores (capa HTTP), validaciones, servicios (reglas de
+   negocio y visibilidad) y el contexto de EF Core (acceso a datos). Cada archivo de Express tiene su
+   par en .NET con un nombre parecido.
+3. **El contrato no cambia:** las respuestas se arman campo por campo (`Utilidades/Representaciones.cs`)
+   y los errores salen siempre con la forma `{ "error": { ... } }` (`Middlewares/ManejoDeErrores.cs`),
+   con los mismos códigos y mensajes que Express. El cuerpo JSON se lee aparte
+   (`Middlewares/LectorDeJson.cs`) para que un JSON mal escrito o mayor a 1 MB responda igual que antes.
+4. **Sesión como el middleware de Express:** los atributos `[RequerirSesion]`, `[SesionOpcional]` y
+   `[RequerirAdministrador]` (`Middlewares/Autenticacion.cs`) corren antes del método del controlador,
+   como `requerirSesion` en las rutas de Express. Verifican el JWT (firma, vencimiento, `jti` en
+   `RevokedTokens` y que la cuenta exista y esté activa). Al cerrar sesión se borran los tokens
+   revocados que ya vencieron, porque SQL Server no tiene índices TTL.
+5. **Secretos fuera del repositorio:** la cadena de conexión y la clave de los JWT viven en User Secrets.
+6. **La base compara sin mayúsculas ni tildes:** la intercalación `Modern_Spanish_CI_AI` hace que
+   «lucia» encuentre a «Lucía», que «ANA@…» y «ana@…» sean el mismo correo y que el orden alfabético
+   sea el del español.
+7. **Reglas que también cuida la base:** además de los servicios, la base impide una segunda solicitud
+   pendiente, a una persona repetida en el equipo actual y un segundo proyecto por iniciativa (índices
+   únicos). Si dos peticiones llegan a la vez, el error de la base se convierte en el mismo `409`.
+8. **Listas que se reemplazan en una transacción:** al modificar un perfil, una iniciativa o un
+   proyecto, sus listas (competencias, intereses, etiquetas y tecnologías) se borran y se vuelven a
+   insertar dentro de una transacción: si algo falla, no queda nada a medias.
+9. **Listados resueltos en SQL Server:** filtros con `Where`, orden con `OrderBy` y páginas con `Skip`
+   y `Take`, que EF Core convierte en `OFFSET … FETCH`; el total sale aparte con `CountAsync`.
+10. **El servidor de Express se conserva** en `servidor/` como parte del historial: las dos APIs cumplen
+    el mismo contrato.
+
 ## Avance 1
 
 ### Cómo ejecutar el prototipo
@@ -291,7 +430,6 @@ npm run sass
 6. **Validación propia** con `novalidate` y un mensaje por campo, que el Avance 2 conserva en React.
 7. **Contenido seguro:** `escaparHTML()` evitaba que los datos se interpretaran como HTML. En React,
    JSX escapa el texto de forma automática.
-
 
 ## Resumen de commits
 
@@ -375,6 +513,7 @@ npm run sass
 | 69 | 2026-12-01 | 87933b4 | Implementar el registro, el inicio y el cierre de sesión con JWT y el catálogo de competencias | servidor-net | AutenticacionController.cs, CompetenciasController.cs, Autenticacion.cs, Tokens.cs, Representaciones.cs, AutenticacionServicio.cs, CompetenciaServicio.cs, Program.cs |
 | 70 | 2026-12-01 | 984bfdb | Implementar la búsqueda de usuarios, la consulta y modificación del perfil y la desactivación de la propia cuenta | servidor-net | UsuariosController.cs, UsuarioServicio.cs, UsuariosValidacion.cs, UsuarioDtos.cs, Program.cs |
 | 71 | 2026-12-01 | 3e36bab | Implementar el catálogo de iniciativas con búsqueda, filtros y paginación, el detalle según la visibilidad, el registro, la modificación y la eliminación o archivado | servidor-net | IniciativasController.cs, IniciativaServicio.cs, Visibilidad.cs, IniciativasValidacion.cs, IniciativaDtos.cs, Representaciones.cs, Program.cs |
-| 72 | 2026-12-01 | 56dec51 | Implementar la consulta del equipo con filtros, el retiro de miembros con historial y el cambio de rol de un integrante. E implementar las solicitudes de participación: registro, enviadas, recibidas, consulta, modificación, cancelación, aceptación y rechazo | servidor-net | EquipoController.cs, SolicitudesController.cs, EquipoServicio.cs, SolicitudServicio.cs, EquipoValidacion.cs, SolicitudesValidacion.cs, IniciativaDtos.cs, SolicitudDtos.cs, Representaciones.cs, Reglas.cs, Program.cs |
+| 72 | 2026-12-01 | 73b89c2 | Implementar la consulta del equipo con filtros, el retiro de miembros con historial y el cambio de rol de un integrante. E implementar las solicitudes de participación: registro, enviadas, recibidas, consulta, modificación, cancelación, aceptación y rechazo | servidor-net | EquipoController.cs, SolicitudesController.cs, EquipoServicio.cs, SolicitudServicio.cs, EquipoValidacion.cs, SolicitudesValidacion.cs, IniciativaDtos.cs, SolicitudDtos.cs, Representaciones.cs, Reglas.cs, Program.cs |
+| 73 | 2026-12-01 | 421570b | Implementar los proyectos: conversión de una iniciativa, listado con búsqueda y filtros, detalle, modificación y archivado. Además, se agrega la colección de Postman para la API de .NET, documentar las rutas de la entrega final y explicar cómo ejecutar la API en el README; el cliente apunta al puerto 5000 | servidor-net, pruebas, docs, cliente, Global | ProyectosController.cs, ProyectoServicio.cs, ProyectosValidacion.cs, ProyectoDtos.cs, Representaciones.cs, Program.cs, innovation-hub-net.postman_collection.json, rutas-entrega-final.md, consultas.sql, rutas.md, modelo-datos.md, .env.example, README.md |
 
 <!-- FIN TABLA COMMITS -->

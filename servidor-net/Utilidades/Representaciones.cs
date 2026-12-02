@@ -155,4 +155,55 @@ public static class Representaciones
             Fechas.Iso(solicitud.CreatedAt),
             Fechas.Iso(solicitud.UpdatedAt));
     }
+
+    // El repositorio de GitHub: la base solo guarda el propietario y el nombre; el enlace se arma aquí
+    private static RepositorioDto? ARepositorio(Proyecto proyecto)
+    {
+        if (proyecto.RepositoryOwner == null || proyecto.RepositoryName == null)
+        {
+            return null;
+        }
+        string url = $"https://github.com/{proyecto.RepositoryOwner}/{proyecto.RepositoryName}";
+        return new RepositorioDto(proyecto.RepositoryOwner, proyecto.RepositoryName, url);
+    }
+
+    // Los campos del resumen de un proyecto (sección 4.10). La consulta debe incluir Initiative con
+    // sus Members, Owner y Technologies
+    private static void LlenarResumenProyecto(ResumenProyectoDto resumen, Proyecto proyecto)
+    {
+        Iniciativa iniciativa = proyecto.Initiative;
+
+        resumen.Id = proyecto.Id.ToString();
+        resumen.Name = proyecto.Name;
+        resumen.Objective = proyecto.Objective;
+        resumen.Status = proyecto.Status;
+        resumen.Technologies = proyecto.Technologies.Select(t => t.Technology).ToList();
+        resumen.StartDate = Fechas.SinHora(proyecto.StartDate)!;
+        resumen.Repository = ARepositorio(proyecto);
+        resumen.Initiative = new IniciativaDeProyectoDto(iniciativa.Id.ToString(), iniciativa.Title,
+            iniciativa.Category, iniciativa.Visibility);
+        resumen.Owner = AUsuarioCorto(proyecto.Owner);
+        resumen.MemberCount = iniciativa.Members.Count(m => m.RemovedAt == null);
+        resumen.CreatedAt = Fechas.Iso(proyecto.CreatedAt);
+    }
+
+    // Resumen de un proyecto (elementos del listado)
+    public static ResumenProyectoDto AResumenProyecto(Proyecto proyecto)
+    {
+        ResumenProyectoDto resumen = new ResumenProyectoDto();
+        LlenarResumenProyecto(resumen, proyecto);
+        return resumen;
+    }
+
+    // Detalle de un proyecto. Los integrantes salen del equipo de la iniciativa: no se copian
+    public static ProyectoDto AProyecto(Proyecto proyecto)
+    {
+        ProyectoDto detalle = new ProyectoDto();
+        LlenarResumenProyecto(detalle, proyecto);
+        detalle.Description = proyecto.Description;
+        detalle.EstimatedEndDate = Fechas.SinHora(proyecto.EstimatedEndDate);
+        detalle.Members = AEquipo(proyecto.Initiative.Members, proyecto.OwnerId);
+        detalle.UpdatedAt = Fechas.Iso(proyecto.UpdatedAt);
+        return detalle;
+    }
 }

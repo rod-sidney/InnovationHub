@@ -2,6 +2,11 @@
 -- Consultas sobre el modelo relacional de Innovation Hub (docs/modelo-datos.md).
 -- Los resultados esperados usan los datos de prueba del «Plan de migración», paso 5.
 --
+-- Nota (entrega final): los datos del paso 5 son una muestra para entender cómo funcionan las
+-- consultas. La base de la entrega final carga TODOS los datos del Avance 2 con
+-- servidor-net/basedatos/02-datos-prueba.sql, y ahí cada Id sigue el orden de los _id
+-- (650…001 -> 1, 650…007 -> 7...): los Id y los resultados de estos ejemplos no coinciden con esa carga.
+--
 -- Las consultas 1 a 4 solo leen datos.
 -- Las 5 y 6 cambian datos: van dentro de una transacción que termina con ROLLBACK, así se ve el
 -- cambio y al final se deshace, y los datos de prueba quedan igual para las consultas siguientes.
