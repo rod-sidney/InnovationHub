@@ -74,6 +74,14 @@ public static class Reglas
             CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) == 0;
     }
 
+    // ¿El texto contiene lo buscado? Con la misma regla que SQL Server: sin distinguir mayúsculas ni
+    // tildes. Sirve para filtrar listas que ya están en memoria (como el equipo)
+    public static bool ContieneTexto(string texto, string buscado)
+    {
+        return CultureInfo.InvariantCulture.CompareInfo.IndexOf(texto, buscado,
+            CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
+    }
+
     // Texto con largo mínimo y máximo (0 = sin máximo) y un patrón si se indica
     public static string Texto(List<DetalleError> errores, string campo, JsonElement? valor, string nombre,
         bool obligatorio = false, int minimo = 0, int maximo = 0, Regex? patron = null, string mensajePatron = "")

@@ -3,7 +3,8 @@
 using System.Text.Json.Serialization;
 
 // SALE: el resumen de una iniciativa (sección 4.5 del contrato): cada elemento del catálogo.
-// Es una clase y no un record porque el detalle hereda de ella: DetalleIniciativaDto tiene todos estos campos y otros más, sin escribirlos dos veces
+// Es una clase y no un record porque el detalle hereda de ella (herencia): DetalleIniciativaDto
+// tiene todos estos campos y otros más, sin escribirlos dos veces
 public class ResumenIniciativaDto
 {
     public string Id { get; set; } = "";
@@ -56,6 +57,9 @@ public record ResultadoArchivoDto(string Result, DetalleIniciativaDto Initiative
 // ENTRA: los filtros de GET /api/initiatives, ya validados (null o "" = sin ese filtro)
 public record ConsultaIniciativasDto(string Q, string? Type, string? Category, int? Skill, string? Status,
     string? Visibility, int? Owner, int? Member, bool Available, Paginacion Paginacion);
+
+// ENTRA: los filtros de GET /api/initiatives/{id}/members (null o "" = sin ese filtro)
+public record ConsultaEquipoDto(int? Skill, string Role);
 
 // ENTRA: el cuerpo de POST /api/initiatives y de PUT /api/initiatives/{id}, ya validado.
 // Solo los campos editables: el propietario, el estado y el equipo no vienen del cliente

@@ -25,6 +25,8 @@ builder.Services.AddScoped<AutenticacionServicio>();
 builder.Services.AddScoped<CompetenciaServicio>();
 builder.Services.AddScoped<UsuarioServicio>();
 builder.Services.AddScoped<IniciativaServicio>();
+builder.Services.AddScoped<EquipoServicio>();
+builder.Services.AddScoped<SolicitudServicio>();
 
 // 5. Controladores: ASP.NET Core busca las clases que terminan en Controller y lee sus rutas
 builder.Services.AddControllers()

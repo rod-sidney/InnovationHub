@@ -133,4 +133,26 @@ public static class Representaciones
         detalle.ProjectId = idProyecto?.ToString();
         return detalle;
     }
+
+    // Solicitud de participación (sección 4.9). La consulta debe incluir Initiative, Skill y
+    // Requester con sus Skills y cada Skill
+    public static SolicitudDto ASolicitud(Solicitud solicitud)
+    {
+        IniciativaDeSolicitudDto iniciativa = new IniciativaDeSolicitudDto(solicitud.Initiative.Id.ToString(),
+            solicitud.Initiative.Title, solicitud.Initiative.OwnerId.ToString());
+
+        return new SolicitudDto(
+            solicitud.Id.ToString(),
+            solicitud.Status,
+            solicitud.Role,
+            solicitud.Message ?? "",
+            solicitud.Availability,
+            ACompetencia(solicitud.Skill),
+            iniciativa,
+            AUsuarioDelEquipo(solicitud.Requester),
+            solicitud.ResponseComment,
+            Fechas.Iso(solicitud.DecidedAt),
+            Fechas.Iso(solicitud.CreatedAt),
+            Fechas.Iso(solicitud.UpdatedAt));
+    }
 }
