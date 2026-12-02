@@ -58,4 +58,79 @@ public static class Representaciones
         string? foto = string.IsNullOrEmpty(usuario.Photo) ? null : usuario.Photo;
         return new UsuarioCortoDto(usuario.Id.ToString(), NombreCompleto(usuario), foto);
     }
+
+    // Los campos del resumen de una iniciativa (sección 4.5). La consulta debe incluir Owner,
+    // Skills con su Skill, Tags y Members. memberCount cuenta al propietario
+    private static void LlenarResumen(ResumenIniciativaDto resumen, Iniciativa iniciativa)
+    {
+        int memberCount = iniciativa.Members.Count(m => m.RemovedAt == null);
+
+        resumen.Id = iniciativa.Id.ToString();
+        resumen.Title = iniciativa.Title;
+        resumen.Type = iniciativa.Type;
+        resumen.Category = iniciativa.Category;
+        resumen.Summary = iniciativa.Summary;
+        resumen.Tags = iniciativa.Tags.Select(etiqueta => etiqueta.Tag).ToList();
+        resumen.Visibility = iniciativa.Visibility;
+        resumen.Status = iniciativa.Status;
+        resumen.Skills = iniciativa.Skills.Select(competencia => ACompetencia(competencia.Skill)).ToList();
+        resumen.Owner = AUsuarioCorto(iniciativa.Owner);
+        resumen.MemberCount = memberCount;
+        resumen.MemberLimit = iniciativa.MemberLimit;
+        resumen.AvailableSlots = Math.Max(0, iniciativa.MemberLimit - memberCount);   // nunca negativo
+        resumen.Image = iniciativa.Image;
+        resumen.CreatedAt = Fechas.Iso(iniciativa.CreatedAt);
+        resumen.UpdatedAt = Fechas.Iso(iniciativa.UpdatedAt);
+    }
+
+    // Resumen de una iniciativa (sección 4.5)
+    public static ResumenIniciativaDto AResumenIniciativa(Iniciativa iniciativa)
+    {
+        ResumenIniciativaDto resumen = new ResumenIniciativaDto();
+        LlenarResumen(resumen, iniciativa);
+        resumen.Access = "summary";
+        return resumen;
+    }
+
+    // Integrante con los datos que muestra el equipo: referencia corta, carrera y competencias
+    public static UsuarioDelEquipoDto AUsuarioDelEquipo(Usuario usuario)
+    {
+        UsuarioCortoDto corto = AUsuarioCorto(usuario);
+        return new UsuarioDelEquipoDto(corto.Id, corto.FullName, corto.Photo, usuario.Career,
+            ACompetenciasDelUsuario(usuario.Skills));
+    }
+
+    // Miembro del equipo (sección 4.8). La consulta debe incluir User, sus Skills y cada Skill
+    public static MiembroDto AMiembro(MiembroDeIniciativa miembro, int idPropietario)
+    {
+        return new MiembroDto(AUsuarioDelEquipo(miembro.User), miembro.Role, Fechas.Iso(miembro.JoinedAt),
+            miembro.UserId == idPropietario);
+    }
+
+    // El equipo actual (sin los que se retiraron), empezando por el propietario y después los demás
+    // en el orden en que entraron
+    public static List<MiembroDto> AEquipo(List<MiembroDeIniciativa> miembros, int idPropietario)
+    {
+        List<MiembroDto> equipo = miembros
+            .Where(m => m.RemovedAt == null)
+            .OrderBy(m => m.JoinedAt).ThenBy(m => m.Id)
+            .Select(m => AMiembro(m, idPropietario))
+            .ToList();
+
+        return equipo.Where(m => m.IsOwner).Concat(equipo.Where(m => !m.IsOwner)).ToList();
+    }
+
+    // Detalle completo de una iniciativa (sección 4.6): el resumen más los textos y el equipo
+    public static DetalleIniciativaDto ADetalleIniciativa(Iniciativa iniciativa, int? idProyecto)
+    {
+        DetalleIniciativaDto detalle = new DetalleIniciativaDto();
+        LlenarResumen(detalle, iniciativa);       // un DetalleIniciativaDto también es un ResumenIniciativaDto
+        detalle.Access = "full";
+        detalle.Description = iniciativa.Description;
+        detalle.Problem = iniciativa.Problem ?? "";
+        detalle.Beneficiaries = iniciativa.Beneficiaries ?? "";
+        detalle.Members = AEquipo(iniciativa.Members, iniciativa.OwnerId);
+        detalle.ProjectId = idProyecto?.ToString();
+        return detalle;
+    }
 }
