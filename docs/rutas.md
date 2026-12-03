@@ -12,7 +12,7 @@ sin iniciar sesión (acceso "Opcional": un visitante ve las iniciativas pública
 Los ejemplos usan los datos de prueba del «Plan de migración» (paso 5) y una persona sin sesión.
 
 > **Nota (entrega final):** los ejemplos son para entender cómo funcionan las rutas. La API de .NET
-> carga todos los datos del Avance 2 (`servidor-net/basedatos/02-datos-prueba.sql`), con otros `Id`,
+> carga todos los datos del Avance 2 (`servidor-net/sql/02-datos-prueba.sql`), con otros `Id`,
 > y arma estas consultas con LINQ de Entity Framework Core en lugar de SQL escrito a mano: están en
 > `servidor-net/Servicios/IniciativaServicio.cs` (`ListarAsync` y `ObtenerAsync`).
 

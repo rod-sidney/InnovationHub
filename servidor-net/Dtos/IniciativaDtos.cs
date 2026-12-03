@@ -3,9 +3,10 @@
 using System.Text.Json.Serialization;
 
 // SALE: el resumen de una iniciativa (sección 4.5 del contrato): cada elemento del catálogo.
-// Es una clase y no un record porque el detalle hereda de ella (herencia): DetalleIniciativaDto
-// tiene todos estos campos y otros más, sin escribirlos dos veces
-public class ResumenIniciativaDto
+// Es un record con propiedades { get; set; } (no posicional) porque el detalle hereda de él:
+// DetalleIniciativaDto tiene todos estos campos y otros más, sin escribirlos dos veces, y
+// Representaciones llena los campos uno por uno
+public record ResumenIniciativaDto
 {
     public string Id { get; set; } = "";
     public string Title { get; set; } = "";
@@ -34,7 +35,7 @@ public class ResumenIniciativaDto
 
 // SALE: el detalle completo (sección 4.6): el resumen con "access": "full" y estos campos más.
 // JsonPropertyOrder(1): en el JSON van después de los campos del resumen (como en el contrato)
-public class DetalleIniciativaDto : ResumenIniciativaDto
+public record DetalleIniciativaDto : ResumenIniciativaDto
 {
     [JsonPropertyOrder(1)] public string Description { get; set; } = "";
     [JsonPropertyOrder(1)] public string Problem { get; set; } = "";

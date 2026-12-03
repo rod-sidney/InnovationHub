@@ -54,7 +54,7 @@ using (IServiceScope alcance = app.Services.CreateScope())
     if (!await contexto.Database.CanConnectAsync())
     {
         Console.Error.WriteLine("No se pudo conectar con la base de datos InnovationHub. Revise que SQL Server " +
-            "esté encendido, que ejecutó los scripts de basedatos y la cadena de conexión de User Secrets.");
+            "esté encendido, que ejecutó los scripts de servidor-net/sql y la cadena de conexión de User Secrets.");
         Environment.ExitCode = 1;
         return;
     }

@@ -1,7 +1,7 @@
 // Datos/InnovationHubContext.cs
 // Entrada a DB InnovationHub
 // hereda de DbContext y tiene un DbSet por tabla.
-// Database First: las tablas las crea basedatos/01-crear-base.sql; EF Core solo las usa.
+// Database First: las tablas las crea sql/01-crear-base.sql; EF Core solo las usa.
 using Microsoft.EntityFrameworkCore;
 
 public class InnovationHubContext : DbContext

@@ -50,7 +50,8 @@ innovation-hub/
 │   ├── consultas.sql        consultas SQL sobre el modelo relacional
 │   ├── rutas.md             diseño de dos rutas GET sobre las tablas
 │   ├── investigacion-efcore.md  investigación sobre Entity Framework Core
-│   └── rutas-entrega-final.md   reglas de las rutas reservadas (sección 5.9 del contrato)
+│   ├── rutas-entrega-final.md   reglas de las rutas reservadas (sección 5.9 del contrato)
+│   └── respuestas.md        documento de respuestas de la entrega final (5 preguntas)
 ├── avance1/                 prototipo del Avance 1 (se conserva)
 ├── cliente/                 aplicación React
 │   ├── .env.example
@@ -75,13 +76,13 @@ innovation-hub/
 │       ├── validaciones/    validación de cuerpos y parámetros
 │       └── utils/           errores, paginación, representaciones y valores controlados
 ├── servidor-net/            API de la entrega final con ASP.NET Core y EF Core
-│   ├── basedatos/           scripts de SQL Server: crear la base y cargar los datos de prueba
+│   ├── sql/                 scripts de SQL Server: crear la base y cargar los datos de prueba
 │   ├── Controladores/       capa HTTP: ruta + verbo + atributos de sesión -> servicio
 │   ├── Servicios/           lógica de negocio: reglas RN y visibilidad
 │   ├── Validaciones/        validación de cuerpos y parámetros (los mismos mensajes que Express)
 │   ├── Modelos/             entidades de EF Core: una clase por tabla
 │   ├── Datos/               InnovationHubContext: el DbContext con un DbSet por tabla
-│   ├── Dtos/                lo que entra y lo que sale de cada ruta (records y clases)
+│   ├── Dtos/                lo que entra y lo que sale de cada ruta (records)
 │   ├── Middlewares/         errores uniformes, lectura del JSON y sesión (JWT)
 │   ├── Utilidades/          configuración, tokens, paginación, fechas y representaciones
 │   └── Program.cs           arranque: servicios, CORS, middlewares y rutas
@@ -218,9 +219,9 @@ identificadores, que ahora son números de SQL Server enviados como texto (`"id"
 En Visual Studio Code, con la extensión SQL Server (mssql), conectarse a `localhost\SQLEXPRESS`
 (autenticación de Windows) y ejecutar, en este orden:
 
-1. `servidor-net/basedatos/01-crear-base.sql`: crea la base `InnovationHub` con sus tablas, llaves,
+1. `servidor-net/sql/01-crear-base.sql`: crea la base `InnovationHub` con sus tablas, llaves,
    restricciones e índices. Si la base ya existe, la borra y la crea de nuevo.
-2. `servidor-net/basedatos/02-datos-prueba.sql`: carga todos los datos de prueba del Avance 2. Se puede
+2. `servidor-net/sql/02-datos-prueba.sql`: carga todos los datos de prueba del Avance 2. Se puede
    ejecutar cada vez que se quiera volver a los datos iniciales (por ejemplo, antes de Postman).
 
 ### 2. Guardar los secretos con User Secrets
@@ -279,6 +280,25 @@ Es la misma colección del Avance 2 con la dirección y los identificadores de S
 npx newman run pruebas/innovation-hub-net.postman_collection.json
 ```
 
+**Los dos CRUD escogidos para presentación final**:
+
+| Parte | Rutas | Pantallas de React |
+|---|---|---|
+| Inicio de sesión | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | Registro, Iniciar sesión, Cerrar sesión |
+| **CRUD A: Iniciativas** | `GET /api/initiatives` (búsqueda, filtros y páginas), `GET /api/initiatives/{id}`, `POST /api/initiatives`, `PUT /api/initiatives/{id}`, `DELETE /api/initiatives/{id}` (elimina o archiva) | Catálogo, Detalle, Publicar, Editar, Eliminar o archivar |
+| **CRUD B: Solicitudes de participación** | `POST /api/requests`, `GET /api/requests/sent`, `GET /api/requests/received`, `GET /api/requests/{id}`, `PUT /api/requests/{id}`, `PATCH /api/requests/{id}/status` (cancelar, aceptar o rechazar) | Solicitar participación, Mis solicitudes, Editar solicitud, Solicitudes recibidas |
+
+Además se migraron las demás rutas del contrato (usuarios, competencias, equipo y proyectos), que usan
+las otras pantallas de React, y las cinco rutas reservadas de la sección 5.9
+(`docs/rutas-entrega-final.md`).
+
+**Autorización: nivel completo.** Las rutas protegidas responden `401` sin un token válido, y además el
+servidor verifica la propiedad y la visibilidad: solo quien es dueño de una iniciativa o de una solicitud
+puede modificarla, cada usuario ve solo lo que le corresponde según la visibilidad, y se responde `403`
+cuando hay sesión pero no hay permiso.
+
+**Documento de respuestas:** [docs/respuestas.md](docs/respuestas.md).
+
 ## Cuentas de prueba
 
 Todas usan la contraseña `Hub12345`.
@@ -320,10 +340,12 @@ Estos documentos son el diseño de esa base de datos:
 
 ### Entrega final
 
+- [Documento de respuestas](docs/respuestas.md): arquitectura, Entity Framework, DTO, records y la
+  comparación de los dos servidores, con extractos del código del proyecto.
 - [Rutas de la entrega final](docs/rutas-entrega-final.md): reglas y errores de las cinco rutas
   reservadas en la sección 5.9 del contrato, ya implementadas en la API de .NET.
 - Los datos de los ejemplos de la Tarea 3 (plan de migración, consultas y rutas) son una muestra para
-  entender cómo funcionan; la carga real es `servidor-net/basedatos/02-datos-prueba.sql`.
+  entender cómo funcionan; la carga real es `servidor-net/sql/02-datos-prueba.sql`.
 
 ## Decisiones de diseño (Avance 2)
 
@@ -363,9 +385,9 @@ Estos documentos son el diseño de esa base de datos:
     fijo: desde la 1.101, Sass escribe algunos colores calculados en porcentajes y eso rompe los íconos
     SVG que Bootstrap incrusta en el CSS.
 
-## Decisiones de diseño (entrega final)
+## Decisiones de diseño (Avance final)
 
-1. **Database First, como en los laboratorios:** los scripts de `servidor-net/basedatos/` crean las
+1. **Database First:** los scripts de `servidor-net/sql/` crean las
    tablas con sus llaves, restricciones `CHECK` y `UNIQUE` e índices filtrados; Entity Framework Core
    solo las usa. Cada `DbSet` se llama como su tabla y cada propiedad como su columna, así EF encuentra
    todo por convención.
@@ -395,6 +417,20 @@ Estos documentos son el diseño de esa base de datos:
    y `Take`, que EF Core convierte en `OFFSET … FETCH`; el total sale aparte con `CountAsync`.
 10. **El servidor de Express se conserva** en `servidor/` como parte del historial: las dos APIs cumplen
     el mismo contrato.
+11. **Diferencias con los laboratorios, y por qué:**
+    - El cuerpo JSON se lee en `LectorDeJson` y se valida en `Validaciones/`, en lugar de `[FromBody]` y
+      `ValidarAsync`: así un JSON mal escrito, un campo con otro tipo o un id inválido responden con el
+      mismo error y los mismos mensajes que Express.
+    - Los servicios lanzan `ErrorApi` y `ManejoDeErrores` arma la respuesta (como `errores.js` en Express),
+      en lugar de devolver una lista de errores: un mismo error puede salir de muchos lugares y siempre
+      tiene el formato del contrato.
+    - Las contraseñas usan BCrypt (y no `PasswordHasher`) porque los datos de prueba traen los hashes de
+      bcrypt del Avance 2. La sesión usa los atributos de `Middlewares/Autenticacion.cs` (y no
+      `[Authorize]`) porque el contrato exige el `401` con su cuerpo de error, el `403 ACCOUNT_INACTIVE`
+      y la lista de tokens revocados.
+    - Las lecturas usan `Include` y `Representaciones` (en lugar de `Select` a un DTO) para armar las
+      mismas respuestas en todas las rutas, como `representaciones.js` en Express. Las consultas que
+      solo leen usan `AsNoTracking` y las páginas se piden a la base con `Skip` y `Take`.
 
 ## Avance 1
 
@@ -514,6 +550,7 @@ npm run sass
 | 70 | 2026-12-01 | 984bfdb | Implementar la búsqueda de usuarios, la consulta y modificación del perfil y la desactivación de la propia cuenta | servidor-net | UsuariosController.cs, UsuarioServicio.cs, UsuariosValidacion.cs, UsuarioDtos.cs, Program.cs |
 | 71 | 2026-12-01 | 3e36bab | Implementar el catálogo de iniciativas con búsqueda, filtros y paginación, el detalle según la visibilidad, el registro, la modificación y la eliminación o archivado | servidor-net | IniciativasController.cs, IniciativaServicio.cs, Visibilidad.cs, IniciativasValidacion.cs, IniciativaDtos.cs, Representaciones.cs, Program.cs |
 | 72 | 2026-12-01 | 73b89c2 | Implementar la consulta del equipo con filtros, el retiro de miembros con historial y el cambio de rol de un integrante. E implementar las solicitudes de participación: registro, enviadas, recibidas, consulta, modificación, cancelación, aceptación y rechazo | servidor-net | EquipoController.cs, SolicitudesController.cs, EquipoServicio.cs, SolicitudServicio.cs, EquipoValidacion.cs, SolicitudesValidacion.cs, IniciativaDtos.cs, SolicitudDtos.cs, Representaciones.cs, Reglas.cs, Program.cs |
-| 73 | 2026-12-01 | 421570b | Implementar los proyectos: conversión de una iniciativa, listado con búsqueda y filtros, detalle, modificación y archivado. Además, se agrega la colección de Postman para la API de .NET, documentar las rutas de la entrega final y explicar cómo ejecutar la API en el README; el cliente apunta al puerto 5000 | servidor-net, pruebas, docs, cliente, Global | ProyectosController.cs, ProyectoServicio.cs, ProyectosValidacion.cs, ProyectoDtos.cs, Representaciones.cs, Program.cs, innovation-hub-net.postman_collection.json, rutas-entrega-final.md, consultas.sql, rutas.md, modelo-datos.md, .env.example, README.md |
+| 73 | 2026-12-01 | 5cdc856 | Implementar los proyectos: conversión de una iniciativa, listado con búsqueda y filtros, detalle, modificación y archivado. Además, se agrega la colección de Postman para la API de .NET, documentar las rutas de la entrega final y explicar cómo ejecutar la API en el README; el cliente apunta al puerto 5000 | servidor-net, pruebas, docs, cliente, Global | ProyectosController.cs, ProyectoServicio.cs, ProyectosValidacion.cs, ProyectoDtos.cs, Representaciones.cs, Program.cs, innovation-hub-net.postman_collection.json, rutas-entrega-final.md, consultas.sql, rutas.md, modelo-datos.md, .env.example, README.md |
+| 74 | 2026-12-02 | 1f7c1d7 | Completar documento de respuestas, los dos CRUD escogidos y la autorización en el README, los DTO de salida como records y la carpeta sql en las referencias | docs, servidor-net, pruebas, Global | respuestas.md, README.md, IniciativaDtos.cs, ProyectoDtos.cs, Program.cs, InnovationHubContext.cs, consultas.sql, modelo-datos.md, rutas.md, innovation-hub-net.postman_collection.json |
 
 <!-- FIN TABLA COMMITS -->

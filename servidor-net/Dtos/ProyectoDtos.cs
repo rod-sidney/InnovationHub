@@ -9,8 +9,9 @@ public record RepositorioDto(string Owner, string Name, string Url);
 public record IniciativaDeProyectoDto(string Id, string Title, string Category, string Visibility);
 
 // SALE: el resumen de un proyecto (sección 4.10): cada elemento del listado.
-// Es una clase porque el detalle (ProyectoDto) hereda de ella, igual que en las iniciativas
-public class ResumenProyectoDto
+// Es un record con propiedades { get; set; } porque el detalle (ProyectoDto) hereda de él, igual
+// que en las iniciativas
+public record ResumenProyectoDto
 {
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
@@ -26,7 +27,7 @@ public class ResumenProyectoDto
 }
 
 // SALE: el detalle de un proyecto (sección 4.10): el resumen y estos campos más
-public class ProyectoDto : ResumenProyectoDto
+public record ProyectoDto : ResumenProyectoDto
 {
     [JsonPropertyOrder(1)] public string Description { get; set; } = "";
     [JsonPropertyOrder(1)] public string? EstimatedEndDate { get; set; }

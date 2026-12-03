@@ -634,7 +634,7 @@ Equivalencias de los datos de prueba (paso 5):
 
 > **Nota (entrega final):** las tablas de los pasos 4 y 5 son una muestra para entender cómo funciona
 > la migración. La base de la entrega final carga **todos** los datos del Avance 2 con
-> `servidor-net/basedatos/02-datos-prueba.sql`, y ahí cada `Id` sigue el orden de los `_id`
+> `servidor-net/sql/02-datos-prueba.sql`, y ahí cada `Id` sigue el orden de los `_id`
 > (`650…001` → 1, `650…007` → 7, `670…002` → 2...), así que no coincide con estas equivalencias.
 
 | Colección | `_id` en MongoDB | `Id` en SQL Server | Qué es |
